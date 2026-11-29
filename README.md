@@ -30,13 +30,23 @@ Backend engineer working on **Go infrastructure, cloud-native tooling, and relia
 
 > Merged pull requests only. Still-open and withdrawn PRs are deliberately omitted - I would rather show the fixes that actually shipped.
 
+- 🛠️ **[klauspost/pgzip - #88](https://github.com/klauspost/pgzip/pull/88)**: `Reader.WriteTo` dropped the result of a partial destination write and lost write errors, so a failed copy could look like a clean copy. Both are now preserved.
+
+- 🐞 **[prometheus/client_golang - #2221](https://github.com/prometheus/client_golang/pull/2221)**: `promlint` panicked on a `MetricFamily` without a name; it now handles that input instead of crashing.
+
+- 🔌 **[huggingface/speech-to-speech - #848](https://github.com/huggingface/speech-to-speech/pull/848)**: Invalid property names in function signatures produced broken tool calls; they are now sanitized before the call is emitted.
+
+- 🔍 **[grafviktor/goto](https://github.com/grafviktor/goto/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged)**: Filter highlights for non-ASCII text used byte offsets and landed on the wrong runes ([#168](https://github.com/grafviktor/goto/pull/168)); the `Include` directive also gained recursive glob support ([#162](https://github.com/grafviktor/goto/pull/162)).
+
+- 🎨 **[ahujasid/mcp-for-blender - #436](https://github.com/ahujasid/mcp-for-blender/pull/436)**: The native viewport path ignored the requested `max_size`; it is now clamped on that path too.
+
 - 🛠️ **[klauspost/compress - #1302](https://github.com/klauspost/compress/pull/1302)**: `gzip.Reader.WriteTo` stored a destination write error in `z.err`, which doubles as the end-of-stream marker. A failed write was therefore mistaken for a clean end of stream and the CRC/trailer check was silently skipped. Writer errors are now wrapped with `%w` so they stay distinct from `io.EOF`. Merged by the author.
 
 - ⚡ **[k8sgpt-ai/k8sgpt - #1845](https://github.com/k8sgpt-ai/k8sgpt/pull/1845)**: Findings already known to an operator had no way to be silenced, so every analysis re-reported them. Added an `exclusions` config key with a content hash and expiry, applied before analysis and in server mode, with the muted count reported so a mute cannot silently swallow findings.
 
 - 🐳 **[dagucloud/dagu](https://github.com/dagucloud/dagu/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged)**: A run of merged fixes across the workflow engine - unknown-key validation for the `jq`, `http`, `archive`, `s3`, `redis`, `postgres`, `sqlite`, and `mail` executors ([#3558](https://github.com/dagucloud/dagu/pull/3558), [#3559](https://github.com/dagucloud/dagu/pull/3559), [#3570](https://github.com/dagucloud/dagu/pull/3570)-[#3574](https://github.com/dagucloud/dagu/pull/3574)), `repeat_policy.on_limit: fail` for exhausted `until` loops ([#3651](https://github.com/dagucloud/dagu/pull/3651)), and inheriting a `foreach` parent's env scope in body steps ([#3657](https://github.com/dagucloud/dagu/pull/3657)).
 
-- 🗄️ **[cybozu-go/moco - #966](https://github.com/cybozu-go/moco/pull/966)**: The Helm chart gave controller pods no way to carry custom metadata. Added support for custom labels and annotations on controller pods.
+- 🗄️ **[cybozu-go/moco](https://github.com/cybozu-go/moco/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged)**: The Helm chart gave controller pods no way to carry custom metadata; added custom labels and annotations on controller pods ([#966](https://github.com/cybozu-go/moco/pull/966)). Backup and restore jobs also gained `tolerations` and `nodeSelector` support ([#964](https://github.com/cybozu-go/moco/pull/964)).
 
 - 📦 **[klauspost/compress - #1303](https://github.com/klauspost/compress/pull/1303)**: Kept `ErrCorrupt` instead of losing the failure when `s2.Skip` rejects an oversized chunk, so a corrupt stream cannot be reported as a clean skip. Its sibling [flate fix - #1304](https://github.com/klauspost/compress/pull/1304) keeps the reader failed after a short write inside `WriteTo`, and [#1316](https://github.com/klauspost/compress/pull/1316) reports short writes when closing the CRC/ISIZE footer.
 
@@ -44,7 +54,7 @@ Backend engineer working on **Go infrastructure, cloud-native tooling, and relia
 
 - 📈 **[prometheus/prometheus - #20352](https://github.com/prometheus/prometheus/pull/20352)**: Gauge histograms lost their metadata type in remote write because the lookup mixed the `dto` enum spelling (`GAUGE_HISTOGRAM`) with the `prompb` map key (`GAUGEHISTOGRAM`). Fixed the mapping so the type survives the conversion.
 
-- 🔧 **[juanfont/headscale - #3650](https://github.com/juanfont/headscale/pull/3650)**: Pre-0.23 databases without a migrations table were migrated blindly and could be corrupted; they are now rejected with a clear error. In [bmf-san/ggc - #542](https://github.com/bmf-san/ggc/pull/542) and [pranshuparmar/witr - #242](https://github.com/pranshuparmar/witr/pull/242), Unix-only process mocks and a tracked symlink made `go build`/`go test` fail on a real Windows checkout while CI stayed green.
+- 🔧 **[juanfont/headscale - #3650](https://github.com/juanfont/headscale/pull/3650)**: Pre-0.23 databases without a migrations table were migrated blindly and could be corrupted; they are now rejected with a clear error. In [bmf-san/ggc - #542](https://github.com/bmf-san/ggc/pull/542) and [pranshuparmar/witr - #242](https://github.com/pranshuparmar/witr/pull/242), Unix-only process mocks and a tracked symlink made `go build`/`go test` fail on a real Windows checkout while CI stayed green. In [witr - #260](https://github.com/pranshuparmar/witr/pull/260), target matching inside quoted command-line paths now matches exact names instead of substrings.
 
 - 🧠 **[Lynpoint/CyberVerse](https://github.com/Lynpoint/CyberVerse/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged)**: A run of RAG fixes — explicit zero-valued config fields no longer fall back to defaults, Milvus delete expressions escape backslashes and quotes, plugin shutdown continues after a startup failure, and YAML `${VAR}` expansion treats env values as data rather than re-parsing them as YAML.
 
