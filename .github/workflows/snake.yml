@@ -33,8 +33,19 @@ jobs:
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
-            docs/snake-dark.svg?palette=github-dark&color_snake=#5be49b&color_dots=#121a22,#1e3a2e,#2a6b4a,#3fa86f,#5be49b
-            docs/snake-light.svg?palette=github-light&color_snake=#0e9f6e&color_dots=#ebedf0,#c6f0dd,#7fd9b4,#35b985,#0e9f6e
+            docs/snake-dark.svg?palette=github-dark&color_snake=%235be49b&color_dots=%23121a22,%231e3a2e,%232a6b4a,%233fa86f,%235be49b
+            docs/snake-light.svg?palette=github-light&color_snake=%230e9f6e&color_dots=%23ebedf0,%23c6f0dd,%237fd9b4,%2335b985,%230e9f6e
+
+      - name: drop the progress bar the template draws under the graph
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          for name in ("docs/snake-dark.svg", "docs/snake-light.svg"):
+              p = pathlib.Path(name)
+              svg = p.read_text(encoding="utf-8")
+              svg = re.sub(r'<rect class="u [^"]*"[^>]*/>', "", svg)
+              p.write_text(svg, encoding="utf-8")
+          PY
 
       - name: commit snake if it moved
         run: |
