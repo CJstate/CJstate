@@ -205,8 +205,8 @@ viewBox="0 0 {W} {H}" role="img" aria-label="Jinhui Chen, Go backend and infrast
   <rect x="56" y="52" width="32" height="2" fill="{ACCENT}"/>
   <text x="56" y="86" font-family="{SANS}" font-size="10.5" font-weight="600"
         fill="{MUTED}" letter-spacing="2.3">GO · BACKEND INFRASTRUCTURE</text>
-  <text x="944" y="86" text-anchor="end" font-family="{MONO}" font-size="8.5"
-        fill="{FAINT}" letter-spacing="1.5">NUMBERS READ FROM THE GITHUB API</text>
+  <text x="944" y="86" text-anchor="end" font-family="{MONO}" font-size="9"
+        fill="#5D6C82" letter-spacing="1.5">NUMBERS READ FROM THE GITHUB API</text>
 
   <text x="56" y="152" font-family="{SANS}" font-size="{name_size}" font-weight="700"
         fill="{INK}" letter-spacing="-1.0">{esc(name)}</text>

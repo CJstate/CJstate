@@ -4,7 +4,7 @@
 
 <br>
 
-### What I work on
+## What I work on
 
 The failure paths — the ones a happy-path test never reaches. A writer that accepts six of eight
 bytes and reports success. A protocol frame that overflows an `int`. A UTF-8 boundary that splits a
@@ -13,7 +13,7 @@ character. An agent run nobody can replay.
 Most of that work lands upstream, in codebases I don't own. The loop is always the same: reproduce
 it, write the test that fails, fix the root cause, leave the suite green.
 
-### Selected upstream work
+## Selected upstream work
 
 | Repository | Change | What broke |
 |:--|:--|:--|
@@ -25,14 +25,14 @@ it, write the test that fails, fix the root cause, leave the suite green.
 | [`huggingface/speech-to-speech`](https://github.com/huggingface/speech-to-speech/pull/848) | Sanitize schema property names before building the tool signature | A schema containing `user-name` or `class` crashed tool setup before a single token was emitted |
 | [`dagucloud/dagu`](https://github.com/dagucloud/dagu/pull/3579) | Let an act retry a smaller batch after a partial overrun | A model that sent 6 actions with 5 left was told the budget was gone, and stopped working |
 
-Twenty-nine more merged PRs sit in
+Most of the rest is in
 [`dagu`](https://github.com/dagucloud/dagu/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged) — executor
 config validation across eight backends, `until` retry exhaustion, `foreach` environment scope.
 
 Every row above is a merged PR. `tools/render_profile.py --check` re-verifies that against the API
 on each CI run, so the table cannot quietly drift into a claim.
 
-### Things I built
+## Things I built
 
 **[Veritas-Harness](https://github.com/CJstate/Veritas-Harness)** — an agent harness that makes a run
 verifiable instead of trusted. Every tool call, model reply and MCP request lands in a hash-chained
@@ -46,19 +46,19 @@ library only, offline demo included.
 
 Both started from the same irritation: a green build that told me nothing.
 
-### How I work
+## How I work
 
 1. **Reproduce it.** A script, not a hunch — if I can't make it fail twice, it isn't a bug report yet.
 2. **Write the failing test.** The diff starts red, or it doesn't start.
 3. **Fix the class, not the instance.** The narrowest change that makes this kind of bug impossible.
 4. **Leave the suite green.** And say exactly what I ran, so a maintainer can check it in one command.
 
-### Toolbox
+## Toolbox
 
 `Go` · `Python` · `Kubernetes` · `Prometheus` · `Docker` · `Linux` · `gRPC` · `SQL` ·
 `GitHub Actions` · `pytest`
 
-### Background
+## Background
 
 Electrical engineering undergrad, class of 2027. I learned Go by reading other people's servers and
 sending them patches — the patches are the transcript.
