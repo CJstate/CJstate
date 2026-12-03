@@ -1,0 +1,9 @@
+# The repo is consumed by GitHub, by CI on Linux and by the profile page.
+# Keep one checkout-independent line ending.
+* text=auto eol=lf
+
+*.svg text eol=lf
+*.py text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+*.json text eol=lf

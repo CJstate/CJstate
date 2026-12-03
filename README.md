@@ -1,86 +1,69 @@
 <div align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=28&pause=1000&color=4DD6F5&center=true&vCenter=true&width=600&lines=Go+Infrastructure;Open+Source+Maintainer;Distributed+Systems;Build+Things+That+Last" alt="Typing SVG" />
+  <img src="./docs/hero.svg" alt="Jinhui Chen — Go backend and infrastructure" width="100%">
 </div>
 
-<div align="center">
-  <img src="https://komarev.com/ghpvc/?username=CJstate&style=for-the-badge&color=4DD6F5" alt="Profile Views" />
-  <img src="https://img.shields.io/github/followers/CJstate?style=for-the-badge&color=4DD6F5" alt="Followers" />
-  <img src="https://img.shields.io/github/languages/top/CJstate?style=for-the-badge&color=4DD6F5" alt="Top language" />
-</div>
+<br>
 
----
+### What I work on
 
-### CJstate 👋
+The failure paths — the ones a happy-path test never reaches. A writer that accepts six of eight
+bytes and reports success. A protocol frame that overflows an `int`. A UTF-8 boundary that splits a
+character. An agent run nobody can replay.
 
-I write Go for a living and fix upstream bugs in my spare time. So far that has meant **107 merged PRs across 27 repositories**, mostly in compression libraries, Prometheus, and workflow engines — short-write handling that silently corrupted data, a gauge histogram type lost in remote write, a JWS verifier that accepted forged Ed25519 signatures. I keep the work narrow: reproduce it, write the failing test, fix the root cause, leave the suite green.
+Most of that work lands upstream, in codebases I don't own. The loop is always the same: reproduce
+it, write the test that fails, fix the root cause, leave the suite green.
 
-#### 💻 Stack
+### Selected upstream work
 
-<div align="center">
+| Repository | Change | What broke |
+|:--|:--|:--|
+| [`klauspost/compress`](https://github.com/klauspost/compress/pull/1316) | `Close` reports short writes of the gzip CRC/ISIZE footer | A destination that took 4 of 8 footer bytes produced a truncated stream and a `nil` error |
+| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2541) | `io.ErrShortWrite` from five `WriteTo` paths ([#2542](https://github.com/valyala/fasthttp/pull/2542), [#2543](https://github.com/valyala/fasthttp/pull/2543)) | `Args`, `Cookie`, `URI` and both header types returned one `Write` result unchanged, so short writes vanished |
+| [`prometheus/prometheus`](https://github.com/prometheus/prometheus/pull/20352) | Map `GAUGE_HISTOGRAM` to its metadata type in remote write | `dto` spells it with an underscore, the lookup table doesn't — gauge histograms shipped as `UNKNOWN` |
+| [`juanfont/headscale`](https://github.com/juanfont/headscale/pull/3650) | Reject pre-0.23 databases that lack a `migrations` table | An old database could be migrated with no record of which migrations had already run |
+| [`prometheus/client_golang`](https://github.com/prometheus/client_golang/pull/2221) | `promlint` no longer panics on a `MetricFamily` without a name | One unnamed family took down the linter instead of being reported as a finding |
+| [`huggingface/speech-to-speech`](https://github.com/huggingface/speech-to-speech/pull/848) | Sanitize schema property names before building the tool signature | A schema containing `user-name` or `class` crashed tool setup before a single token was emitted |
+| [`dagucloud/dagu`](https://github.com/dagucloud/dagu/pull/3579) | Let an act retry a smaller batch after a partial overrun | A model that sent 6 actions with 5 left was told the budget was gone, and stopped working |
 
-![Go](https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white) ![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)
+Twenty-nine more merged PRs sit in
+[`dagu`](https://github.com/dagucloud/dagu/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged) — executor
+config validation across eight backends, `until` retry exhaustion, `foreach` environment scope.
 
-![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white) ![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black) ![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white)
+Every row above is a merged PR. `tools/render_profile.py --check` re-verifies that against the API
+on each CI run, so the table cannot quietly drift into a claim.
 
-</div>
+### Things I built
 
-#### 🚀 Selected Merged Work
+**[Veritas-Harness](https://github.com/CJstate/Veritas-Harness)** — an agent harness that makes a run
+verifiable instead of trusted. Every tool call, model reply and MCP request lands in a hash-chained
+JSONL log; `veritas replay` checks the chain, re-runs the tool half offline and compares every result
+by SHA-256. Pure standard library, 141 tests, CI on Linux / Windows / macOS × Python 3.10–3.13.
 
-107 merged PRs, 27 repositories. A few worth reading:
+**[EvalGuard](https://github.com/CJstate/EvalGuard)** — a CI gate for LLM evaluation results that
+separates a real regression from noise: a relative threshold plus a pooled standard-error band over
+`lm-evaluation-harness` output, so a third-decimal wobble doesn't page anyone. 107 tests, standard
+library only, offline demo included.
 
-**Data integrity under failure.** Short writes that were silently dropped in [klauspost/compress](https://github.com/klauspost/compress/pull/1302) ([#1304](https://github.com/klauspost/compress/pull/1304), [#1316](https://github.com/klauspost/compress/pull/1316)), [pgzip](https://github.com/klauspost/pgzip/pull/88), and five [fasthttp](https://github.com/valyala/fasthttp/pull/2541) `WriteTo` methods ([#2542](https://github.com/valyala/fasthttp/pull/2542), [#2543](https://github.com/valyala/fasthttp/pull/2543)). A corrupt `s2` stream reporting a clean skip ([#1303](https://github.com/klauspost/compress/pull/1303)). A gauge histogram type lost in Prometheus remote write ([prometheus#20352](https://github.com/prometheus/prometheus/pull/20352)).
+Both started from the same irritation: a green build that told me nothing.
 
-**Infrastructure and tooling.** Unknown-key validation for eight [dagu](https://github.com/dagucloud/dagu/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged) executors, `until`-loop failure on exhausted retries, and inherited env scope in `foreach` steps. Configurable pod metadata and scheduling in [moco](https://github.com/cybozu-go/moco/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged)'s Helm chart ([#966](https://github.com/cybozu-go/moco/pull/966), [#964](https://github.com/cybozu-go/moco/pull/964)). Expiring finding suppressions in [k8sgpt#1845](https://github.com/k8sgpt-ai/k8sgpt/pull/1845). Recursive glob includes and correct non-ASCII highlights in [goto](https://github.com/grafviktor/goto/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged) ([#162](https://github.com/grafviktor/goto/pull/162), [#168](https://github.com/grafviktor/goto/pull/168)).
+### How I work
 
-**Crashes and edge cases.** `promlint` on unnamed metric families ([client_golang#2221](https://github.com/prometheus/client_golang/pull/2221)). Invalid function signatures in [speech-to-speech#848](https://github.com/huggingface/speech-to-speech/pull/848). Pre-0.23 database migration corruption in [headscale#3650](https://github.com/juanfont/headscale/pull/3650). Windows-only build breaks from Unix mocks and a tracked symlink in [ggc#542](https://github.com/bmf-san/ggc/pull/542) and [witr#242](https://github.com/pranshuparmar/witr/pull/242).
+1. **Reproduce it.** A script, not a hunch — if I can't make it fail twice, it isn't a bug report yet.
+2. **Write the failing test.** The diff starts red, or it doesn't start.
+3. **Fix the class, not the instance.** The narrowest change that makes this kind of bug impossible.
+4. **Leave the suite green.** And say exactly what I ran, so a maintainer can check it in one command.
 
----
+### Toolbox
 
-#### 📊 Activity
+`Go` · `Python` · `Kubernetes` · `Prometheus` · `Docker` · `Linux` · `gRPC` · `SQL` ·
+`GitHub Actions` · `pytest`
 
-> Every number below is fetched from the GitHub API and regenerated by CI every 6 hours — nothing is typed in by hand.
+### Background
 
-<div align="center">
-  <img src="https://raw.githubusercontent.com/CJstate/CJstate/main/docs/stats.svg" alt="Live GitHub metrics: merged PRs, contributions, repos with merged PRs, this month, open PRs, public repos" />
-</div>
+Electrical engineering undergrad, class of 2027. I learned Go by reading other people's servers and
+sending them patches — the patches are the transcript.
 
----
+Open to backend and infrastructure roles where this kind of work matters:
+[1507965754@qq.com](mailto:1507965754@qq.com) · [@CJstate](https://github.com/CJstate)
 
-#### 🐍 Contribution Graph
-
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/snake-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./docs/snake-light.svg">
-    <img src="./docs/snake-dark.svg" alt="Contribution snake eating the real contribution graph" width="900">
-  </picture>
-</div>
-
----
-
-#### 🧪 Projects
-
-- **[Veritas-Harness](https://github.com/CJstate/Veritas-Harness)**: An audit-friendly runtime for coding agents. Every tool call, model reply and MCP request lands in a hash-chained JSONL log; `veritas replay` verifies the chain, re-runs the tools and diffs each result by SHA-256 — a run is verified, not trusted. 141 tests, zero runtime dependencies, CI green on Linux / Windows / macOS × Python 3.10–3.13.
-
-- **[EvalGuard](https://github.com/CJstate/EvalGuard)**: A CI gate for LLM evaluation output. Given `before` / `after` result files, it decides whether a benchmark genuinely regressed using a relative threshold plus a standard-error band, instead of turning the build red over a third-decimal wobble. 107 tests, zero runtime dependencies, offline demo included.
-
----
-
-<br/>
-
-### 🤝 Connect with me
-
-<div align="center">
-
-Open to opportunities where this kind of work matters.
-
-</div>
-
-<div align="center">
-  <a href="mailto:1507965754@qq.com">
-    <img src="https://img.shields.io/badge/Email-1507965754%40qq.com-D14836?style=for-the-badge&logo=gmail&logoColor=white" alt="Email" />
-  </a>
-  <a href="https://github.com/CJstate">
-    <img src="https://img.shields.io/badge/GitHub-CJstate-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" />
-  </a>
-</div>
+<p align="right"><sub>Header rendered from the GitHub API by a stdlib Python script. No third-party cards.</sub></p>
