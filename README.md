@@ -11,8 +11,8 @@
 
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/snake-dark.svg">
-    <img src="./docs/snake-light.svg" alt="CJstate contribution graph snake" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/snake-dark.svg?v=2">
+    <img src="./docs/snake-light.svg?v=2" alt="CJstate contribution graph snake" width="100%">
   </picture>
 </div>
 
