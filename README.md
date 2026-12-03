@@ -25,7 +25,7 @@ it, write the test that fails, fix the root cause, leave the suite green.
 | [`huggingface/speech-to-speech`](https://github.com/huggingface/speech-to-speech/pull/848) | Sanitize schema property names before building the tool signature | A schema containing `user-name` or `class` crashed tool setup before a single token was emitted |
 | [`dagucloud/dagu`](https://github.com/dagucloud/dagu/pull/3579) | Let an act retry a smaller batch after a partial overrun | A model that sent 6 actions with 5 left was told the budget was gone, and stopped working |
 
-Most of the rest is in
+The deepest cluster is in
 [`dagu`](https://github.com/dagucloud/dagu/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged) — executor
 config validation across eight backends, `until` retry exhaustion, `foreach` environment scope.
 
@@ -55,7 +55,7 @@ Both started from the same irritation: a green build that told me nothing.
 
 ## Toolbox
 
-`Go` · `Python` · `Kubernetes` · `Prometheus` · `Docker` · `Linux` · `gRPC` · `SQL` ·
+`Go` · `Python` · `Kubernetes` · `Prometheus` · `Docker` · `Linux` · `SQL` ·
 `GitHub Actions` · `pytest`
 
 ## Background
