@@ -5,14 +5,14 @@
 <div align="center">
   <img src="https://komarev.com/ghpvc/?username=CJstate&style=for-the-badge&color=4DD6F5" alt="Profile Views" />
   <img src="https://img.shields.io/github/followers/CJstate?style=for-the-badge&color=4DD6F5" alt="Followers" />
-  <img src="https://img.shields.io/github/languages/top/CJstate?style=for-the-badge&color=4DD6F5" alt="Top language" />
+  <img src="https://img.shields.io/github/languages/top/CJstate/CJstate?style=for-the-badge&color=4DD6F5" alt="Top language" />
 </div>
 
 ---
 
 ### CJstate 👋
 
-I write Go for a living and fix upstream bugs in my spare time. So far that has meant **107 merged PRs across 27 repositories**, mostly in compression libraries, Prometheus, and workflow engines — short-write handling that silently corrupted data, a gauge histogram type lost in remote write, a JWS verifier that accepted forged Ed25519 signatures. I keep the work narrow: reproduce it, write the failing test, fix the root cause, leave the suite green.
+I write Go for a living and fix upstream bugs in my spare time. So far that has meant **113 merged PRs across 29 repositories**, mostly in compression libraries, Prometheus, and workflow engines — short-write handling that silently corrupted data, a gauge histogram type lost in remote write, a JWS verifier that accepted forged Ed25519 signatures. I keep the work narrow: reproduce it, write the failing test, fix the root cause, leave the suite green.
 
 #### 💻 Stack
 
@@ -26,7 +26,7 @@ I write Go for a living and fix upstream bugs in my spare time. So far that has 
 
 #### 🚀 Selected Merged Work
 
-107 merged PRs, 27 repositories. A few worth reading:
+113 merged PRs, 29 repositories. A few worth reading:
 
 **Data integrity under failure.** Short writes that were silently dropped in [klauspost/compress](https://github.com/klauspost/compress/pull/1302) ([#1304](https://github.com/klauspost/compress/pull/1304), [#1316](https://github.com/klauspost/compress/pull/1316)), [pgzip](https://github.com/klauspost/pgzip/pull/88), and five [fasthttp](https://github.com/valyala/fasthttp/pull/2541) `WriteTo` methods ([#2542](https://github.com/valyala/fasthttp/pull/2542), [#2543](https://github.com/valyala/fasthttp/pull/2543)). A corrupt `s2` stream reporting a clean skip ([#1303](https://github.com/klauspost/compress/pull/1303)). A gauge histogram type lost in Prometheus remote write ([prometheus#20352](https://github.com/prometheus/prometheus/pull/20352)).
 
@@ -50,9 +50,9 @@ I write Go for a living and fix upstream bugs in my spare time. So far that has 
 
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/snake-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="./docs/snake-light.svg">
-    <img src="./docs/snake-dark.svg" alt="Contribution snake eating the real contribution graph" width="900">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/CJstate/CJstate/main/docs/snake-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/CJstate/CJstate/main/docs/snake-light.svg">
+    <img src="https://raw.githubusercontent.com/CJstate/CJstate/main/docs/snake-dark.svg" alt="Contribution snake eating the real contribution graph" width="900">
   </picture>
 </div>
 
