@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="rocket">
+  <g>
+    <animateTransform attributeName="transform" type="translate"
+      values="0 0;0 -4;0 0" dur="2.2s" repeatCount="indefinite"/>
+    <g>
+      <animateTransform attributeName="transform" type="rotate"
+        values="-6 36 40;6 36 40;-6 36 40" dur="2.2s" repeatCount="indefinite"/>
+      <text x="36" y="52" text-anchor="middle" font-size="40"
+        font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">&#128640;</text>
+    </g>
+  </g>
+</svg>

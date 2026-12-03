@@ -48,7 +48,7 @@ jobs:
       - name: fail if the render produced nothing
         run: |
           set -eu
-          for f in docs/hero.svg docs/typing.svg docs/snake.svg; do
+          for f in docs/hero.svg docs/typing-dark.svg docs/typing-light.svg; do
             test -s "$f" || { echo "missing or empty: $f"; exit 1; }
           done
 
@@ -56,7 +56,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/hero.svg docs/typing.svg docs/snake.svg
+          git add docs/hero.svg docs/typing-dark.svg docs/typing-light.svg
           if git diff --cached --quiet; then
             echo "visuals unchanged"
             exit 0

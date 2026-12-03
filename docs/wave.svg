@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="waving hand">
+  <g>
+    <animateTransform attributeName="transform" type="rotate"
+      values="-12 36 40;14 36 40;-12 36 40" dur="1.5s" repeatCount="indefinite"/>
+    <text x="36" y="52" text-anchor="middle" font-size="42"
+      font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">&#128075;</text>
+  </g>
+</svg>

@@ -6,7 +6,6 @@ third-party card service being reachable:
 
   hero.svg    headline numbers, fetched at render time
   typing.svg  the animated tagline (text only, no API)
-  snake.svg   the contribution graph with a snake crawling over it
 
 The script also re-checks every upstream PR named in the README against the
 API, so a row cannot claim "merged" after a revert moved it back to open.
@@ -55,15 +54,6 @@ SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-se
 
 W, H = 1000, 320
 
-LEVELS = {
-    "NONE": 0,
-    "FIRST_QUARTILE": 1,
-    "SECOND_QUARTILE": 2,
-    "THIRD_QUARTILE": 3,
-    "FOURTH_QUARTILE": 4,
-}
-CELL_COLORS = ["#121A22", "#1E3A2E", "#2A6B4A", "#3FA86F", "#5BE49B"]
-
 
 def api(path):
     token = os.environ.get("GH_TOKEN", "")
@@ -108,7 +98,6 @@ def collect():
           contributionsCollection {
             contributionCalendar {
               totalContributions
-              weeks { contributionDays { date contributionCount contributionLevel } }
             }
           }
         } }
@@ -119,7 +108,6 @@ def collect():
         "merged": merged["total_count"],
         "repos": len(repos),
         "contributions": calendar["totalContributions"],
-        "weeks": calendar["weeks"],
         "public_repos": user["public_repos"],
     }
 
@@ -236,8 +224,11 @@ viewBox="0 0 {W} {H}" role="img" aria-label="CJstate, Go backend and infrastruct
 """
 
 
-def typing_svg():
-    """A self-contained typewriter: each line is revealed character by character."""
+def typing_svg(theme):
+    """A self-contained typewriter: each line is revealed character by character.
+
+    Transparent background, so it sits on the page instead of floating in a box.
+    """
     lines = [
         "I fix the failure paths.",
         "Reproduce. Write the failing test. Fix the root cause.",
@@ -247,8 +238,10 @@ def typing_svg():
     char_w = size * 0.60
     speed = 0.055  # seconds per character
     hold = 1.8
-    width, height = 780, 68
-    pad_x, baseline = 46, 41
+    width, height = 760, 54
+    pad_x, baseline = 34, 34
+    ink = "#1F2937" if theme == "light" else INK
+    accent = "#0E9F6E" if theme == "light" else ACCENT
 
     durations = [len(line) * speed + hold for line in lines]
     total = sum(durations) + 0.4
@@ -282,7 +275,7 @@ def typing_svg():
         clip_vals = ";".join(f"{x:.1f}" for x in vals)
         cur_vals = ";".join(f"{x:.1f}" for x in cursor_vals)
         clips.append(
-            f'<clipPath id="t{i}"><rect x="{pad_x}" y="14" width="0" height="40">'
+            f'<clipPath id="t{i}"><rect x="{pad_x}" y="8" width="0" height="40">'
             f'<animate attributeName="width" calcMode="discrete" dur="{total:.2f}s" '
             f'repeatCount="indefinite" keyTimes="{key_times}" values="{clip_vals}"/>'
             f"</rect></clipPath>"
@@ -305,8 +298,8 @@ def typing_svg():
             f'dur="{total:.2f}s" repeatCount="indefinite" '
             f'keyTimes="{op_kt}" values="{op_vals}"/>'
             f'<text x="{pad_x}" y="{baseline}" clip-path="url(#t{i})" '
-            f'font-family="{MONO}" font-size="{size}" fill="{INK}">{esc(line)}</text>'
-            f'<rect x="{pad_x}" y="24" width="9" height="22" fill="{ACCENT}">'
+            f'font-family="{MONO}" font-size="{size}" fill="{ink}">{esc(line)}</text>'
+            f'<rect x="{pad_x}" y="18" width="9" height="22" fill="{accent}">'
             f'<animate attributeName="x" calcMode="discrete" dur="{total:.2f}s" '
             f'repeatCount="indefinite" keyTimes="{key_times}" values="{cur_vals}"/>'
             f'<animate attributeName="opacity" values="1;0;1" dur="0.85s" repeatCount="indefinite"/>'
@@ -317,132 +310,9 @@ def typing_svg():
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" \
 viewBox="0 0 {width} {height}" role="img" aria-label="CJstate tagline">
   <defs>{''.join(clips)}</defs>
-  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="14"
-        fill="{BG_0}" stroke="{LINE}"/>
-  <text x="22" y="{baseline}" font-family="{MONO}" font-size="{size}"
-        fill="{ACCENT}">&gt;</text>
+  <text x="8" y="{baseline}" font-family="{MONO}" font-size="{size}"
+        fill="{accent}">&gt;</text>
   {''.join(bodies)}
-</svg>
-"""
-
-
-def snake_svg(weeks):
-    cell, gap = 11, 3
-    pitch = cell + gap
-    cols = len(weeks)
-    left, top = 56, 78
-    width = left * 2 + cols * pitch
-    height = top + 7 * pitch + 52
-
-    # Month labels, dropped when they would collide with the previous one.
-    months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-              "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
-    labels = []
-    last_x = -999
-    prev = None
-    for i, week in enumerate(weeks):
-        day = week["contributionDays"][0]["date"]
-        month = day[5:7]
-        if month != prev:
-            prev = month
-            x = left + i * pitch
-            if x - last_x >= 52:
-                labels.append(
-                    f'<text x="{x}" y="{top - 14}" font-family="{MONO}" font-size="9" '
-                    f'fill="{FAINT}" letter-spacing="1.2">{months[int(month) - 1]}</text>'
-                )
-                last_x = x
-
-    weekday_labels = []
-    for row, name in ((1, "MON"), (3, "WED"), (5, "FRI")):
-        y = top + row * pitch + cell - 2
-        weekday_labels.append(
-            f'<text x="{left - 14}" y="{y}" text-anchor="end" font-family="{MONO}" '
-            f'font-size="8.5" fill="{FAINT}" letter-spacing="0.8">{name}</text>'
-        )
-
-    cells = []
-    for i, week in enumerate(weeks):
-        for row, day in enumerate(week["contributionDays"]):
-            level = LEVELS.get(day["contributionLevel"], 0)
-            x = left + i * pitch
-            y = top + row * pitch
-            cells.append(
-                f'<rect x="{x}" y="{y}" width="{cell}" height="{cell}" rx="2.5" '
-                f'fill="{CELL_COLORS[level]}"/>'
-            )
-
-    # Serpentine route, top to bottom then bottom to top. Start where the graph
-    # actually lights up so the snake is not crawling over empty months.
-    first = 0
-    for i, week in enumerate(weeks):
-        if not any(day["contributionCount"] for day in week["contributionDays"]):
-            first = i + 1
-    if len(weeks) - first < 8:
-        first = 0
-    route = []
-    for i in range(first, len(weeks)):
-        rows = range(7) if (i - first) % 2 == 0 else range(6, -1, -1)
-        for row in rows:
-            route.append((i, row))
-    path = "M " + " L ".join(
-        f"{left + i * pitch + cell / 2:.1f},{top + row * pitch + cell / 2:.1f}"
-        for i, row in route
-    )
-    duration = 32
-
-    snake = [
-        f'<circle r="5.2" fill="{ACCENT}" filter="url(#glow)">'
-        f'<animateMotion dur="{duration}s" repeatCount="indefinite" path="{path}"/></circle>'
-    ]
-    for radius, opacity, lag in (
-        ((4.0, 0.55, 0.09), (3.3, 0.38, 0.18), (2.6, 0.24, 0.27), (2.0, 0.14, 0.36))
-    ):
-        snake.append(
-            f'<circle r="{radius}" fill="{ACCENT}" opacity="{opacity}">'
-            f'<animateMotion dur="{duration}s" repeatCount="indefinite" begin="-{lag}s" '
-            f'path="{path}"/></circle>'
-        )
-
-    legend_x = width - left - 5 * 16
-    legend = [
-        f'<text x="{legend_x - 12}" y="{height - 20}" text-anchor="end" '
-        f'font-family="{MONO}" font-size="8.5" fill="{FAINT}" letter-spacing="1.2">LESS</text>'
-    ]
-    for k in range(5):
-        legend.append(
-            f'<rect x="{legend_x + k * 16}" y="{height - 29}" width="10" height="10" '
-            f'rx="2" fill="{CELL_COLORS[k]}"/>'
-        )
-    legend.append(
-        f'<text x="{legend_x + 5 * 16 + 4}" y="{height - 20}" '
-        f'font-family="{MONO}" font-size="8.5" fill="{FAINT}" letter-spacing="1.2">MORE</text>'
-    )
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" \
-viewBox="0 0 {width} {height}" role="img" aria-label="CJstate contribution graph">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
-      <stop offset="0" stop-color="{BG_0}"/>
-      <stop offset="1" stop-color="{BG_1}"/>
-    </linearGradient>
-    <filter id="glow" x="-200%" y="-200%" width="500%" height="500%">
-      <feGaussianBlur stdDeviation="3" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-  </defs>
-  <rect width="{width}" height="{height}" fill="url(#bg)"/>
-  <rect x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="16"
-        fill="none" stroke="{LINE}"/>
-  <text x="{left}" y="{top - 34}" font-family="{SANS}" font-size="11"
-        font-weight="600" fill="{MUTED}" letter-spacing="2.2">CONTRIBUTION GRAPH</text>
-  <text x="{width - left}" y="{top - 34}" text-anchor="end" font-family="{MONO}"
-        font-size="8.5" fill="{FAINT}" letter-spacing="1.2">LAST 12 MONTHS</text>
-  {''.join(labels)}
-  {''.join(weekday_labels)}
-  {''.join(cells)}
-  {''.join(snake)}
-  {''.join(legend)}
 </svg>
 """
 
@@ -461,10 +331,10 @@ def main(argv):
     stats = collect()
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "hero.svg").write_text(hero(stats), encoding="utf-8")
-    (out_dir / "typing.svg").write_text(typing_svg(), encoding="utf-8")
-    (out_dir / "snake.svg").write_text(snake_svg(stats["weeks"]), encoding="utf-8")
+    (out_dir / "typing-dark.svg").write_text(typing_svg("dark"), encoding="utf-8")
+    (out_dir / "typing-light.svg").write_text(typing_svg("light"), encoding="utf-8")
     print(
-        f"wrote hero.svg, typing.svg, snake.svg — {stats['merged']} merged, "
+        f"wrote hero.svg, typing-dark.svg, typing-light.svg — {stats['merged']} merged, "
         f"{stats['repos']} repos, {stats['contributions']} contributions"
     )
     return 0

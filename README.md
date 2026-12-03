@@ -1,12 +1,22 @@
 <div align="center">
-  <img src="./docs/typing.svg" alt="CJstate: Go backend and infrastructure" width="780">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/typing-dark.svg">
+    <img src="./docs/typing-light.svg" alt="CJstate: Go backend and infrastructure" width="760">
+  </picture>
 </div>
 
 <div align="center">
   <img src="./docs/hero.svg" alt="CJstate: merged upstream work and live metrics" width="100%">
 </div>
 
-## 🧭 About
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/snake-dark.svg">
+    <img src="./docs/snake-light.svg" alt="CJstate contribution graph snake" width="100%">
+  </picture>
+</div>
+
+## <img src="./docs/wave.svg" width="30" alt=""> About
 
 I work on failure paths. A writer that accepts six of eight bytes and reports success.
 A protocol frame that overflows an `int`. A UTF-8 boundary that splits a character. Most of
@@ -32,7 +42,7 @@ The largest cluster is in
 executor config validation across eight backends, `until` retry exhaustion, and
 `foreach` environment scope.
 
-## 🚀 Things I built
+## <img src="./docs/rocket.svg" width="30" alt=""> Things I built
 
 **[Veritas-Harness](https://github.com/CJstate/Veritas-Harness)** is an agent harness where a run
 can be checked instead of trusted. Every tool call, model reply and MCP request lands in a
@@ -57,12 +67,11 @@ over `lm-evaluation-harness` output, so a third-decimal wobble does not turn the
 
 ## 🧰 Toolbox
 
-`Go` · `Python` · `Kubernetes` · `Prometheus` · `Docker` · `Linux` · `GitHub Actions` · `pytest`
-
-## 🐍 Contribution graph
-
 <div align="center">
-  <img src="./docs/snake.svg" alt="CJstate contribution graph with an animated snake" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/stack-dark.svg">
+    <img src="./docs/stack-light.svg" alt="Go, Python, Kubernetes, Prometheus, Docker, Linux, GitHub Actions, pytest" width="900">
+  </picture>
 </div>
 
 ## 📫 Contact
