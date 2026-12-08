@@ -30,11 +30,14 @@ cause, leave the suite green.
 | Repository | Change | What broke |
 |:--|:--|:--|
 | [`klauspost/compress`](https://github.com/klauspost/compress/pull/1316) | `Close` reports short writes of the gzip CRC/ISIZE footer | A destination that took 4 of 8 footer bytes produced a truncated stream and a `nil` error |
-| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2541) | `io.ErrShortWrite` from five `WriteTo` paths ([#2542](https://github.com/valyala/fasthttp/pull/2542), [#2543](https://github.com/valyala/fasthttp/pull/2543)) | `Args`, `Cookie`, `URI` and both header types returned one `Write` result unchanged, so short writes vanished |
+| [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/90) | Short writes in the gzip header and optional fields are reported | A short `Write` in the header left a half-written stream with no error returned |
+| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2541) | `io.ErrShortWrite` from five `WriteTo` paths | `Args`, `Cookie`, `URI` and both header types returned one `Write` result unchanged, so short writes vanished |
+| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2638) | No protocol in a request line is reported without quoting the whole header block | In secure-log mode a malformed first line dumped `Cookie` and `Authorization` into the error |
 | [`prometheus/prometheus`](https://github.com/prometheus/prometheus/pull/20352) | Map `GAUGE_HISTOGRAM` to its metadata type in remote write | `dto` spells it with an underscore, the lookup table doesn't, so gauge histograms shipped as `UNKNOWN` |
-| [`juanfont/headscale`](https://github.com/juanfont/headscale/pull/3650) | Reject pre-0.23 databases that lack a `migrations` table | An old database could be migrated with no record of which migrations had already run |
+| [`sveltejs/svelte`](https://github.com/sveltejs/svelte/pull/19551) | Report invalid transition modifiers at compile time | A bad modifier reached the runtime and threw instead of failing the build |
+| [`nats-io/nats.go`](https://github.com/nats-io/nats.go/pull/2261) | Reject overflow when parsing protocol integers | An oversized length wrapped during parsing and could mis-frame the connection |
 | [`prometheus/client_golang`](https://github.com/prometheus/client_golang/pull/2221) | `promlint` no longer panics on a `MetricFamily` without a name | One unnamed family took down the linter instead of being reported as a finding |
-| [`huggingface/speech-to-speech`](https://github.com/huggingface/speech-to-speech/pull/848) | Sanitize schema property names before building the tool signature | A schema containing `user-name` or `class` crashed tool setup before a single token was emitted |
+| [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/191) | Keep connection addresses after a half close | The remote address was dropped at half close, breaking callers that log or route by peer |
 | [`dagucloud/dagu`](https://github.com/dagucloud/dagu/pull/3579) | Let an act retry a smaller batch after a partial overrun | A model that sent 6 actions with 5 left was told the budget was gone, and stopped working |
 
 The largest cluster is in

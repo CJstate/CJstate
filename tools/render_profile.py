@@ -32,10 +32,13 @@ SELF_REPO = "CJstate"
 CURATED = [
     ("klauspost/compress", 1316),
     ("valyala/fasthttp", 2541),
+    ("valyala/fasthttp", 2638),
+    ("klauspost/pgzip", 90),
     ("prometheus/prometheus", 20352),
-    ("juanfont/headscale", 3650),
+    ("nats-io/nats.go", 2261),
+    ("sveltejs/svelte", 19551),
     ("prometheus/client_golang", 2221),
-    ("huggingface/speech-to-speech", 848),
+    ("tailscale/tailcat", 191),
     ("dagucloud/dagu", 3579),
 ]
 
