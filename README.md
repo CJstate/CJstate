@@ -27,23 +27,32 @@ cause, leave the suite green.
 
 ## 🔧 Selected upstream work
 
+Recent fixes (2026-12) first, then the earlier set that started the pattern. Every row links to the merged PR:
+
 | Repository | Change | What broke |
 |:--|:--|:--|
-| [`klauspost/compress`](https://github.com/klauspost/compress/pull/1316) | `Close` reports short writes of the gzip CRC/ISIZE footer | A destination that took 4 of 8 footer bytes produced a truncated stream and a `nil` error |
-| [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/90) | Short writes in the gzip header and optional fields are reported | A short `Write` in the header left a half-written stream with no error returned |
-| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2541) | `io.ErrShortWrite` from five `WriteTo` paths | `Args`, `Cookie`, `URI` and both header types returned one `Write` result unchanged, so short writes vanished |
-| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2638) | No protocol in a request line is reported without quoting the whole header block | In secure-log mode a malformed first line dumped `Cookie` and `Authorization` into the error |
-| [`prometheus/prometheus`](https://github.com/prometheus/prometheus/pull/20352) | Map `GAUGE_HISTOGRAM` to its metadata type in remote write | `dto` spells it with an underscore, the lookup table doesn't, so gauge histograms shipped as `UNKNOWN` |
+| [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/217) | Reject port 0 in a forward remote address | A zero port was accepted as a valid forwarding target |
+| [`HyNetworks/hysteria`](https://github.com/HyNetworks/hysteria/pull/1723) | Reject UDP messages over the uint8 fragment limit | An oversized fragment count wrapped to a smaller value |
+| [`rs/zerolog`](https://github.com/rs/zerolog/pull/847) | Keep attrs with an empty key and a non-zero value | A valid attribute was dropped solely because its key was empty |
+| [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/91) | Make Reader.Close idempotent and reusable | Closing the reader twice could not be done safely |
+| [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/92) | Validate FHCRC and report truncated gzip headers | A corrupt optional header was not validated |
+| [`klauspost/compress`](https://github.com/klauspost/compress/pull/1371) | Report io.ErrShortWrite when flate output truncates | Truncated output could be reported as success |
+| [`opengeos/GeoLibre`](https://github.com/opengeos/GeoLibre/pull/3948) | Fix polygon boundary hits in synchronous identify | Points on a polygon edge were missed on the synchronous path |
+| [`makecindy/cindy`](https://github.com/makecindy/cindy/pull/17580) | Accept IPv6 loopback URLs in the gateway | IPv6 loopback was treated as an invalid target |
+| [`facefusion/facefusion`](https://github.com/facefusion/facefusion/pull/1292) | Keep synced CLI state independent | CLI state leaked between synced runs |
+| [`JetBrains/thinkrail`](https://github.com/JetBrains/thinkrail/pull/1627) | Keep /skill: head with a trailing newline | A trailing newline changed command parsing |
+| [`klauspost/compress`](https://github.com/klauspost/compress/pull/1316) | Close reports short writes of the gzip CRC/ISIZE footer | A destination that took 4 of 8 footer bytes produced a truncated stream and a nil error |
+| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2541) | io.ErrShortWrite from five WriteTo paths | Args, Cookie, URI and both header types returned one Write result unchanged |
+| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2638) | Report a missing protocol without dumping the header block | A malformed first line leaked Cookie and Authorization into the error |
+| [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/90) | Report short writes in the gzip header and optional fields | A short header Write left a half-written stream with no error |
+| [`prometheus/prometheus`](https://github.com/prometheus/prometheus/pull/20352) | Map GAUGE_HISTOGRAM to its metadata type | An underscore mismatch shipped gauge histograms as UNKNOWN |
+| [`nats-io/nats.go`](https://github.com/nats-io/nats.go/pull/2261) | Reject overflow when parsing protocol integers | An oversized length wrapped and could mis-frame the connection |
 | [`sveltejs/svelte`](https://github.com/sveltejs/svelte/pull/19551) | Report invalid transition modifiers at compile time | A bad modifier reached the runtime and threw instead of failing the build |
-| [`nats-io/nats.go`](https://github.com/nats-io/nats.go/pull/2261) | Reject overflow when parsing protocol integers | An oversized length wrapped during parsing and could mis-frame the connection |
-| [`prometheus/client_golang`](https://github.com/prometheus/client_golang/pull/2221) | `promlint` no longer panics on a `MetricFamily` without a name | One unnamed family took down the linter instead of being reported as a finding |
-| [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/191) | Keep connection addresses after a half close | The remote address was dropped at half close, breaking callers that log or route by peer |
-| [`dagucloud/dagu`](https://github.com/dagucloud/dagu/pull/3579) | Let an act retry a smaller batch after a partial overrun | A model that sent 6 actions with 5 left was told the budget was gone, and stopped working |
+| [`prometheus/client_golang`](https://github.com/prometheus/client_golang/pull/2221) | promlint no longer panics on unnamed MetricFamily | One unnamed family took down the linter |
+| [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/191) | Keep connection addresses after a half close | The remote address was dropped at half close |
+| [`dagucloud/dagu`](https://github.com/dagucloud/dagu/pull/3579) | Let an act retry a smaller batch after a partial overrun | A 6-action run with 5 left was told the budget was gone |
 
-The largest cluster is in
-[`dagu`](https://github.com/dagucloud/dagu/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged):
-executor config validation across eight backends, `until` retry exhaustion, and
-`foreach` environment scope.
+Across these, the recurring theme is the same: a caller that reports success on partial work. The largest cluster is in [`dagu`](https://github.com/dagucloud/dagu/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged) (executor config validation across eight backends, `until` retry exhaustion, `foreach` scope) and [`tailcat`](https://github.com/tailscale/tailcat/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged) (protocol edge cases in a data plane).
 
 ## <img src="./docs/rocket.svg" width="30" alt=""> Things I built
 
@@ -76,33 +85,6 @@ over `lm-evaluation-harness` output, so a third-decimal wobble does not turn the
     <img src="./docs/stack-light.svg" alt="Go, Python, Kubernetes, Prometheus, Docker, Linux, GitHub Actions, pytest" width="900">
   </picture>
 </div>
-
-<!-- TODAY-PR-BLOCK:BEGIN -->
-
-## <img src="./docs/wave.svg" width="30" alt=""> Today's upstream (2026-12-12)
-
-Fourteen regression-tested fixes sent upstream today, all open for review:
-
-| Repository | PR | Fix |
-|:--|:--|:--|
-| [`soxoj/maigret`](https://github.com/soxoj/maigret) | [#3757](https://github.com/soxoj/maigret/pull/3757) | Handle empty field names in CaseConverter |
-| [`kunchenguid/no-mistakes`](https://github.com/kunchenguid/no-mistakes) | [#1906](https://github.com/kunchenguid/no-mistakes/pull/1906) | doctor verifies gh supports api --slurp |
-| [`Ryder191/haloflux`](https://github.com/Ryder191/haloflux) | [#7](https://github.com/Ryder191/haloflux/pull/7) | URL preset wins over saved values |
-| [`CharlesPikachu/musicdl`](https://github.com/CharlesPikachu/musicdl) | [#124](https://github.com/CharlesPikachu/musicdl/pull/124) | HLS download with progress omitted |
-| [`htdt/godogen`](https://github.com/htdt/godogen) | [#61](https://github.com/htdt/godogen/pull/61) | Keep edge pixels slicing a non-dividing grid |
-| [`hiyouga/LlamaFactory`](https://github.com/hiyouga/LlamaFactory) | [#11114](https://github.com/hiyouga/LlamaFactory/pull/11114) | Escape string args in LFM2 tool calls |
-| [`wzpan/wukong-robot`](https://github.com/wzpan/wukong-robot) | [#362](https://github.com/wzpan/wukong-robot/pull/362) | Fix greedy image URL regex in history |
-| [`usestrix/strix`](https://github.com/usestrix/strix) | [#1971](https://github.com/usestrix/strix/pull/1971) | Treat zero-padded versions as equal |
-| [`Panniantong/Agent-Reach`](https://github.com/Panniantong/Agent-Reach) | [#1088](https://github.com/Panniantong/Agent-Reach/pull/1088) | Return None for out-of-range unix time |
-| [`firecrawl/pdf-inspector`](https://github.com/firecrawl/pdf-inspector) | [#712](https://github.com/firecrawl/pdf-inspector/pull/712) | Keep balanced parens + query in URLs |
-| [`wrong-nebula/bonedry`](https://github.com/wrong-nebula/bonedry) | [#18](https://github.com/wrong-nebula/bonedry/pull/18) | Honor fill="none" inside a filled group |
-| [`vercel-labs/skills`](https://github.com/vercel-labs/skills) | [#3069](https://github.com/vercel-labs/skills/pull/3069) | Trim leading/trailing dots in linear time |
-| [`alibaba/page-agent`](https://github.com/alibaba/page-agent) | [#799](https://github.com/alibaba/page-agent/pull/799) | Stop at exactly maxSteps |
-| [`cordiverse/cordis`](https://github.com/cordiverse/cordis) | [#445](https://github.com/cordiverse/cordis/pull/445) | head() rejects error statuses |
-
-Each diff starts red and ends green; the failing test is named in the PR body.
-
-<!-- TODAY-PR-BLOCK:END -->
 
 ## 📫 Contact
 
