@@ -30,6 +30,16 @@ SELF_REPO = "CJstate"
 # Curated, and verified on every CI run. Keep this list short and specific:
 # a reader should be able to tell what broke and who it hurt.
 CURATED = [
+    ("tailscale/tailcat", 217),
+    ("HyNetworks/hysteria", 1723),
+    ("rs/zerolog", 847),
+    ("klauspost/pgzip", 91),
+    ("klauspost/pgzip", 92),
+    ("klauspost/compress", 1371),
+    ("opengeos/GeoLibre", 3948),
+    ("makecindy/cindy", 17580),
+    ("facefusion/facefusion", 1292),
+    ("JetBrains/thinkrail", 1627),
     ("klauspost/compress", 1316),
     ("valyala/fasthttp", 2541),
     ("valyala/fasthttp", 2638),
@@ -41,6 +51,7 @@ CURATED = [
     ("tailscale/tailcat", 191),
     ("dagucloud/dagu", 3579),
 ]
+
 
 # One accent, four greys, near-black. Restraint is the point.
 BG_0 = "#070A0E"
