@@ -77,6 +77,33 @@ over `lm-evaluation-harness` output, so a third-decimal wobble does not turn the
   </picture>
 </div>
 
+<!-- TODAY-PR-BLOCK:BEGIN -->
+
+## <img src="./docs/wave.svg" width="30" alt=""> Today's upstream (2026-12-12)
+
+Fourteen regression-tested fixes sent upstream today, all open for review:
+
+| Repository | PR | Fix |
+|:--|:--|:--|
+| [`soxoj/maigret`](https://github.com/soxoj/maigret) | [#3757](https://github.com/soxoj/maigret/pull/3757) | Handle empty field names in CaseConverter |
+| [`kunchenguid/no-mistakes`](https://github.com/kunchenguid/no-mistakes) | [#1906](https://github.com/kunchenguid/no-mistakes/pull/1906) | doctor verifies gh supports api --slurp |
+| [`Ryder191/haloflux`](https://github.com/Ryder191/haloflux) | [#7](https://github.com/Ryder191/haloflux/pull/7) | URL preset wins over saved values |
+| [`CharlesPikachu/musicdl`](https://github.com/CharlesPikachu/musicdl) | [#124](https://github.com/CharlesPikachu/musicdl/pull/124) | HLS download with progress omitted |
+| [`htdt/godogen`](https://github.com/htdt/godogen) | [#61](https://github.com/htdt/godogen/pull/61) | Keep edge pixels slicing a non-dividing grid |
+| [`hiyouga/LlamaFactory`](https://github.com/hiyouga/LlamaFactory) | [#11114](https://github.com/hiyouga/LlamaFactory/pull/11114) | Escape string args in LFM2 tool calls |
+| [`wzpan/wukong-robot`](https://github.com/wzpan/wukong-robot) | [#362](https://github.com/wzpan/wukong-robot/pull/362) | Fix greedy image URL regex in history |
+| [`usestrix/strix`](https://github.com/usestrix/strix) | [#1971](https://github.com/usestrix/strix/pull/1971) | Treat zero-padded versions as equal |
+| [`Panniantong/Agent-Reach`](https://github.com/Panniantong/Agent-Reach) | [#1088](https://github.com/Panniantong/Agent-Reach/pull/1088) | Return None for out-of-range unix time |
+| [`firecrawl/pdf-inspector`](https://github.com/firecrawl/pdf-inspector) | [#712](https://github.com/firecrawl/pdf-inspector/pull/712) | Keep balanced parens + query in URLs |
+| [`wrong-nebula/bonedry`](https://github.com/wrong-nebula/bonedry) | [#18](https://github.com/wrong-nebula/bonedry/pull/18) | Honor fill="none" inside a filled group |
+| [`vercel-labs/skills`](https://github.com/vercel-labs/skills) | [#3069](https://github.com/vercel-labs/skills/pull/3069) | Trim leading/trailing dots in linear time |
+| [`alibaba/page-agent`](https://github.com/alibaba/page-agent) | [#799](https://github.com/alibaba/page-agent/pull/799) | Stop at exactly maxSteps |
+| [`cordiverse/cordis`](https://github.com/cordiverse/cordis) | [#445](https://github.com/cordiverse/cordis/pull/445) | head() rejects error statuses |
+
+Each diff starts red and ends green; the failing test is named in the PR body.
+
+<!-- TODAY-PR-BLOCK:END -->
+
 ## 📫 Contact
 
 Electrical engineering undergraduate, graduating in 2027. I learned Go by reading other
