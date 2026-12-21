@@ -25,6 +25,18 @@ that code belongs to someone else, so the fix goes upstream.
 The loop is the same every time: reproduce it, write the test that fails, fix the root
 cause, leave the suite green.
 
+## 🏢 Organizations
+
+<table>
+  <tr>
+    <td width="64" valign="middle"><a href="https://github.com/CursorTouch"><img src="https://avatars.githubusercontent.com/u/201312842?v=4" width="48" alt="CursorTouch"></a></td>
+    <td valign="middle">
+      <strong><a href="https://github.com/CursorTouch">CursorTouch</a></strong><br>
+      Maintainer of <a href="https://github.com/CursorTouch/Windows-MCP"><code>Windows-MCP</code></a> — MCP server for computer use on Windows, 13k+ stars.
+    </td>
+  </tr>
+</table>
+
 ## 🔧 Selected upstream work
 
 Selected upstream fixes in widely deployed projects — a frontend compiler, metrics pipelines,
