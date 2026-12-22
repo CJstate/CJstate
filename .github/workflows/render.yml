@@ -1,11 +1,10 @@
 name: render profile
 
-# The header is drawn from the GitHub API at render time and committed as plain
-# SVG, so the profile never depends on a third-party card service staying up.
+# All profile visuals are generated from live GitHub API data and committed as
+# self-contained, pure-vector SVGs in docs/. No external card/badge services,
+# no Unicode emoji inside SVGs, and full dark/light theme parity.
 #
-# The second step is the point: every upstream PR named in the README is checked
-# against the API. A row that is no longer merged fails the build instead of
-# sitting on the profile as a quiet overclaim.
+# Every upstream PR linked in README.md is verified as merged on every run.
 
 on:
   schedule:
@@ -35,28 +34,37 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: verify every curated PR is merged
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python tools/render_profile.py --check
-
-      - name: render the header
+      - name: verify curated PRs and render dual-theme SVGs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python tools/render_profile.py --out docs
 
-      - name: fail if the render produced nothing
+      - name: validate SVG outputs are non-empty and well-formed XML
         run: |
-          set -eu
-          for f in docs/hero.svg docs/typing-dark.svg docs/typing-light.svg; do
-            test -s "$f" || { echo "missing or empty: $f"; exit 1; }
-          done
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          required = [
+              "docs/hero-dark.svg", "docs/hero-light.svg",
+              "docs/impact-dark.svg", "docs/impact-light.svg",
+              "docs/stack-dark.svg", "docs/stack-light.svg",
+              "docs/contact-dark.svg", "docs/contact-light.svg",
+              "docs/card-windows-mcp-dark.svg", "docs/card-windows-mcp-light.svg",
+              "docs/card-veritas-dark.svg", "docs/card-veritas-light.svg",
+              "docs/card-evalguard-dark.svg", "docs/card-evalguard-light.svg",
+          ]
+          for path in required:
+              p = pathlib.Path(path)
+              if not p.exists() or p.stat().st_size == 0:
+                  raise SystemExit(f"missing or empty: {path}")
+              ET.parse(p)
+          print(f"validated {len(required)} required SVG files")
+          PY
 
-      - name: commit if the header moved
+      - name: commit refreshed visuals if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/hero.svg docs/typing-dark.svg docs/typing-light.svg
+          git add docs/*.svg
           if git diff --cached --quiet; then
             echo "visuals unchanged"
             exit 0

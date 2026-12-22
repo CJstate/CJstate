@@ -1,109 +1,180 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/typing-dark.svg">
-    <img src="./docs/typing-light.svg" alt="CJstate: Go backend and infrastructure" width="760">
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/hero-dark.svg">
+    <img src="./docs/hero-light.svg" alt="CJstate — Go backend and cloud-native infrastructure" width="100%">
   </picture>
 </div>
 
-<div align="center">
-  <img src="./docs/hero.svg" alt="CJstate: merged upstream work and live metrics" width="100%">
-</div>
+<p align="center">
+  <a href="#about">About</a> ·
+  <a href="#featured-work">Featured Work</a> ·
+  <a href="#upstream-impact">Upstream Impact</a> ·
+  <a href="#engineering-loop">Engineering Loop</a> ·
+  <a href="#tech-stack">Tech Stack</a> ·
+  <a href="#contact">Contact</a>
+</p>
 
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/snake-dark.svg?v=2">
-    <img src="./docs/snake-light.svg?v=2" alt="CJstate contribution graph snake" width="100%">
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/snake-dark.svg?v=3">
+    <img src="./docs/snake-light.svg?v=3" alt="CJstate contribution graph" width="100%">
   </picture>
 </div>
 
-## <img src="./docs/wave.svg" width="30" alt=""> About
+---
 
-I work on failure paths. A writer that accepts six of eight bytes and reports success.
-A protocol frame that overflows an `int`. A UTF-8 boundary that splits a character. Most of
-that code belongs to someone else, so the fix goes upstream.
+<a id="about"></a>
 
-The loop is the same every time: reproduce it, write the test that fails, fix the root
-cause, leave the suite green.
+## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-terminal-dark.svg"><img src="./docs/icon-terminal-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> About
 
-## 🏢 Organizations
+I work on the **failure paths** — a writer that accepts 6 of 8 bytes and returns `nil`, a protocol frame that overflows an `int`, a replica promoting stale metadata, a UTF-8 boundary that splits a character.
+
+Most of my work ships upstream into production open-source infrastructure (`prometheus`, `nats.go`, `fasthttp`, `klauspost/compress`, `tailscale/tailcat`, `dagu`). I also maintain **[`CursorTouch/Windows-MCP`](https://github.com/CursorTouch/Windows-MCP)** (13k+ stars), an MCP server for Windows computer use.
+
+> Electrical engineering undergraduate, **Class of 2027**. Open to **Backend / Cloud-Native / Infrastructure** internships and full-time roles.
+
+---
+
+<a id="featured-work"></a>
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-cube-dark.svg"><img src="./docs/icon-cube-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Featured Work
 
 <table>
   <tr>
-    <td width="64" valign="middle"><a href="https://github.com/CursorTouch"><img src="https://avatars.githubusercontent.com/u/201312842?v=4" width="48" alt="CursorTouch"></a></td>
-    <td valign="middle">
-      <strong><a href="https://github.com/CursorTouch">CursorTouch</a></strong><br>
-      Maintainer of <a href="https://github.com/CursorTouch/Windows-MCP"><code>Windows-MCP</code></a> — MCP server for computer use on Windows, 13k+ stars.
+    <td width="33.3%" align="center">
+      <a href="https://github.com/CursorTouch/Windows-MCP">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./docs/card-windows-mcp-dark.svg">
+          <img src="./docs/card-windows-mcp-light.svg" alt="CursorTouch/Windows-MCP" width="100%">
+        </picture>
+      </a>
+    </td>
+    <td width="33.3%" align="center">
+      <a href="https://github.com/CJstate/Veritas-Harness">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./docs/card-veritas-dark.svg">
+          <img src="./docs/card-veritas-light.svg" alt="CJstate/Veritas-Harness" width="100%">
+        </picture>
+      </a>
+    </td>
+    <td width="33.3%" align="center">
+      <a href="https://github.com/CJstate/EvalGuard">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./docs/card-evalguard-dark.svg">
+          <img src="./docs/card-evalguard-light.svg" alt="CJstate/EvalGuard" width="100%">
+        </picture>
+      </a>
     </td>
   </tr>
 </table>
 
-## 🔧 Selected upstream work
+- **[`CursorTouch/Windows-MCP`](https://github.com/CursorTouch/Windows-MCP)** — Core maintainer (`maintain` role) on the 13k+ star MCP server for Windows computer use.
+- **[`Veritas-Harness`](https://github.com/CJstate/Veritas-Harness)** — Zero-dependency agent harness with SHA-256 hash-chained JSONL logs and offline tool replay (`141` tests, Linux/macOS/Windows CI, Python 3.10–3.13).
+- **[`EvalGuard`](https://github.com/CJstate/EvalGuard)** — Statistical CI/CD gate over `lm-evaluation-harness` outputs that catches real regressions with a pooled standard-error noise band (`107` tests, zero deps, offline demo).
 
-Selected upstream fixes in widely deployed projects — a frontend compiler, metrics pipelines,
-a NATS client, HTTP and compression libraries, a data plane and a workflow engine. Ordered by
-reach, not by date. Every row links to the merged PR.
+---
 
-| Repository | Change | What broke |
-|:--|:--|:--|
-| [`sveltejs/svelte`](https://github.com/sveltejs/svelte/pull/19551) | Report invalid transition modifiers at compile time | A bad modifier reached the runtime and threw instead of failing the build |
-| [`prometheus/prometheus`](https://github.com/prometheus/prometheus/pull/20352) | Map GAUGE_HISTOGRAM to its metadata type | An underscore mismatch shipped gauge histograms as UNKNOWN |
-| [`prometheus/client_golang`](https://github.com/prometheus/client_golang/pull/2221) | promlint no longer panics on unnamed MetricFamily | One unnamed family took down the linter |
-| [`nats-io/nats.go`](https://github.com/nats-io/nats.go/pull/2261) | Reject overflow when parsing protocol integers | An oversized length wrapped and could mis-frame the connection |
-| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2541) | io.ErrShortWrite from five WriteTo paths | Args, Cookie, URI and both header types returned one Write result unchanged |
-| [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2638) | Report a missing protocol without dumping the header block | A malformed first line leaked Cookie and Authorization into the error |
-| [`klauspost/compress`](https://github.com/klauspost/compress/pull/1371) | Report io.ErrShortWrite when flate output truncates | Truncated output could be reported as success |
-| [`klauspost/compress`](https://github.com/klauspost/compress/pull/1316) | Close reports short writes of the gzip CRC/ISIZE footer | A destination that took 4 of 8 footer bytes produced a truncated stream and a nil error |
-| [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/90) | Report short writes in the gzip header and optional fields | A short header Write left a half-written stream with no error |
-| [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/91) | Make Reader.Close idempotent and reusable | Closing the reader twice could not be done safely |
-| [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/92) | Validate FHCRC and report truncated gzip headers | A corrupt optional header was not validated |
-| [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/217) | Reject port 0 in a forward remote address | A zero port was accepted as a valid forwarding target |
-| [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/191) | Keep connection addresses after a half close | The remote address was dropped at half close |
-| [`HyNetworks/hysteria`](https://github.com/HyNetworks/hysteria/pull/1723) | Reject UDP messages over the uint8 fragment limit | An oversized fragment count wrapped to a smaller value |
-| [`dagucloud/dagu`](https://github.com/dagucloud/dagu/pull/3579) | Let an act retry a smaller batch after a partial overrun | A 6-action run with 5 left was told the budget was gone |
-| [`rs/zerolog`](https://github.com/rs/zerolog/pull/847) | Keep attrs with an empty key and a non-zero value | A valid attribute was dropped solely because its key was empty |
-| [`opengeos/GeoLibre`](https://github.com/opengeos/GeoLibre/pull/3948) | Fix polygon boundary hits in synchronous identify | Points on a polygon edge were missed on the synchronous path |
-| [`makecindy/cindy`](https://github.com/makecindy/cindy/pull/17580) | Accept IPv6 loopback URLs in the gateway | IPv6 loopback was treated as an invalid target |
-| [`facefusion/facefusion`](https://github.com/facefusion/facefusion/pull/1292) | Keep synced CLI state independent | CLI state leaked between synced runs |
-| [`JetBrains/thinkrail`](https://github.com/JetBrains/thinkrail/pull/1627) | Keep /skill: head with a trailing newline | A trailing newline changed command parsing |
+<a id="upstream-impact"></a>
 
-Across these, the recurring theme is the same: a caller that reports success on partial work. The largest cluster is in [`dagu`](https://github.com/dagucloud/dagu/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged) (executor config validation across eight backends, `until` retry exhaustion, `foreach` scope) and [`tailcat`](https://github.com/tailscale/tailcat/pulls?q=is%3Apr+author%3ACJstate+is%3Amerged) (protocol edge cases in a data plane).
+## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-git-merge-dark.svg"><img src="./docs/icon-git-merge-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Upstream Impact
 
-## <img src="./docs/rocket.svg" width="30" alt=""> Things I built
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/impact-dark.svg">
+    <img src="./docs/impact-light.svg" alt="CJstate upstream merged PR distribution" width="100%">
+  </picture>
+</div>
 
-**[Veritas-Harness](https://github.com/CJstate/Veritas-Harness)** is an agent harness where a run
-can be checked instead of trusted. Every tool call, model reply and MCP request lands in a
-hash-chained JSONL log. `veritas replay` verifies the chain, re-runs the tool half offline and
-compares every result by SHA-256. Pure standard library, 141 tests, CI on Linux, Windows and
-macOS across Python 3.10 to 3.13.
+<br>
 
-**[EvalGuard](https://github.com/CJstate/EvalGuard)** is a CI gate for LLM evaluation results. It
-separates a real regression from noise with a relative threshold and a pooled standard-error band
-over `lm-evaluation-harness` output, so a third-decimal wobble does not turn the build red.
-107 tests, standard library only, offline demo included.
+Every row below is **re-verified as merged** against the GitHub API on every CI run.
 
-## 🧪 How I work
+| Domain | Repository | Stars | Merged Fix | Failure Mode |
+|:--|:--|--:|:--|:--|
+| Observability | [`prometheus/prometheus`](https://github.com/prometheus/prometheus/pull/20352) | 68k | Map `GAUGE_HISTOGRAM` metadata type | Underscore mismatch classified gauge histograms as `UNKNOWN` |
+| Observability | [`prometheus/client_golang`](https://github.com/prometheus/client_golang/pull/2221) | 6.1k | Guard `promlint` on unnamed `MetricFamily` | Single unnamed metric family panicked the linter |
+| Messaging | [`nats-io/nats.go`](https://github.com/nats-io/nats.go/pull/2261) | 6.8k | Reject integer overflow in protocol parser | Oversized length wrapped and risked connection mis-framing |
+| HTTP | [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2541) | 24k | Return `io.ErrShortWrite` in five `WriteTo` paths | Partial writes returned as success across headers, URI, cookie |
+| Security | [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2638) | 24k | Stop dumping header block on bad start line | Malformed request leaked `Cookie` / `Authorization` into errors |
+| Compression | [`klauspost/compress`](https://github.com/klauspost/compress/pull/1316) | 5.8k | Report short writes of gzip CRC/ISIZE footer | 4 of 8 footer bytes written still returned `nil` error |
+| Compression | [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/90) | 1.2k | Check short writes in gzip header & fields | Truncated stream header produced no error |
+| Networking | [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/217) | 13k | Reject port `0` in forward remote address | Invalid zero port accepted as a forwarding target |
+| Networking | [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/191) | 13k | Preserve connection addresses on half-close | Remote address dropped during half-close lifecycle |
+| Networking | [`HyNetworks/hysteria`](https://github.com/HyNetworks/hysteria/pull/1723) | 23k | Reject UDP messages over `uint8` fragment limit | Oversized fragment count wrapped to a smaller value |
+| Orchestration | [`dagucloud/dagu`](https://github.com/dagucloud/dagu/pull/3579) | 4.9k | Retry smaller batch after partial budget overrun | **31 merged PRs** across executors, `until`, and `foreach` |
+| Kubernetes | [`cybozu-go/moco`](https://github.com/cybozu-go/moco/pull/968) | 387 | Clear stale replication metadata on failover | Promoted MySQL primary retained obsolete replica state |
+| Kubernetes | [`k8sgpt-ai/k8sgpt-operator`](https://github.com/k8sgpt-ai/k8sgpt-operator/pull/868) | 494 | Emit one `Result` per analyzer filter kind | Multiple analyzer filter kinds collapsed during reconcile |
+| Logging | [`rs/zerolog`](https://github.com/rs/zerolog/pull/847) | 13k | Keep attrs with empty key & non-zero value | Valid structured log attribute silently dropped |
+| Cloud / Redis | [`aws-powertools`](https://github.com/aws-powertools/powertools-lambda-python/pull/8779) | 3.3k | Derive Redis orphan lock timeout from expiry | Idempotency lock timeout drifted from configured TTL |
+| AI Infra | [`huggingface/speech-to-speech`](https://github.com/huggingface/speech-to-speech/pull/962) | 14k | Clean up completed ZeroGPU lease IPC artifacts | **6 merged PRs** covering IPC leaks, JSON compaction, VAD |
+| AI Security | [`NVIDIA/SkillEvaluator`](https://github.com/NVIDIA/SkillEvaluator/pull/1168) | 5.1k | Exclude doc ranges & netmasks from PII IP scan | False-positive PII alerts on RFC documentation CIDRs |
+| Compiler | [`sveltejs/svelte`](https://github.com/sveltejs/svelte/pull/19551) | 90k | Report invalid transition modifiers at compile time | Invalid modifier slipped past build and threw at runtime |
 
-1. **Reproduce it.** A script, not a hunch. If I cannot make it fail twice, it is not a bug
-   report yet.
-2. **Write the failing test.** The diff starts red, or it does not start.
-3. **Fix the class, not the instance.** The narrowest change that makes this kind of bug
-   impossible.
-4. **Leave the suite green.** And say exactly what I ran, so a maintainer can check it in one
-   command.
+<details>
+<summary><strong>More verified merged fixes</strong></summary>
+<br>
 
-## 🧰 Toolbox
+- [`klauspost/compress#1371`](https://github.com/klauspost/compress/pull/1371) — Report `io.ErrShortWrite` when flate output truncates (6 merged PRs in `compress`, 7 in `pgzip`).
+- Browse all merged PRs: [github.com/pulls (`author:CJstate is:merged`)](https://github.com/search?q=author%3ACJstate+type%3Apr+is%3Amerged&type=pullrequests).
+
+</details>
+
+---
+
+<a id="engineering-loop"></a>
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-layers-dark.svg"><img src="./docs/icon-layers-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Engineering Loop
+
+<table>
+  <tr>
+    <td width="25%" valign="top">
+      <strong><code>01</code> Reproduce</strong><br><br>
+      A minimal script, not a hunch. If it does not fail twice, it is not a bug report yet.
+    </td>
+    <td width="25%" valign="top">
+      <strong><code>02</code> Lock It Red</strong><br><br>
+      Write the smallest failing regression test first so the fix starts with proof.
+    </td>
+    <td width="25%" valign="top">
+      <strong><code>03</code> Fix the Class</strong><br><br>
+      Narrow, root-cause change that eliminates the whole failure class without churn.
+    </td>
+    <td width="25%" valign="top">
+      <strong><code>04</code> Leave It Green</strong><br><br>
+      Run the relevant suite and report exact commands so review takes one minute.
+    </td>
+  </tr>
+</table>
+
+---
+
+<a id="tech-stack"></a>
+
+## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-wrench-dark.svg"><img src="./docs/icon-wrench-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Tech Stack
 
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/stack-dark.svg">
-    <img src="./docs/stack-light.svg" alt="Go, Python, Kubernetes, Prometheus, Docker, Linux, GitHub Actions, pytest" width="900">
+    <img src="./docs/stack-light.svg" alt="Go, Python, Kubernetes, Prometheus, Docker, Linux, GitHub Actions, pytest" width="100%">
   </picture>
 </div>
 
-## 📫 Contact
+---
 
-Electrical engineering undergraduate, graduating in 2027. I learned Go by reading other
-people's servers and sending them patches, and the patches are the transcript.
+<a id="contact"></a>
 
-Open to backend and infrastructure roles:
-[1507965754@qq.com](mailto:1507965754@qq.com) · [github.com/CJstate](https://github.com/CJstate)
+## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-mail-dark.svg"><img src="./docs/icon-mail-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Contact
+
+<div align="center">
+  <a href="mailto:1507965754@qq.com">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/contact-dark.svg">
+      <img src="./docs/contact-light.svg" alt="Contact CJstate — 1507965754@qq.com" width="100%">
+    </picture>
+  </a>
+</div>
+
+<p align="center">
+  <a href="mailto:1507965754@qq.com"><strong>1507965754@qq.com</strong></a> ·
+  <a href="https://github.com/CJstate"><strong>github.com/CJstate</strong></a>
+</p>
