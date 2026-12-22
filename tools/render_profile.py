@@ -968,7 +968,7 @@ def write_all(out_dir: Path, stats: dict) -> list[str]:
     written: list[str] = []
 
     def emit(filename: str, content: str) -> None:
-        (out_dir / filename).write_text(content, encoding="utf-8")
+        (out_dir / filename).write_text(content, encoding="utf-8", newline="\n")
         written.append(filename)
 
     wmcp_stars = fmt_stars(stats["flagship"].get("CursorTouch/Windows-MCP", {}).get("stars", 13100))
