@@ -2,7 +2,8 @@ name: render profile
 
 # All profile visuals are generated from live GitHub API data and committed as
 # self-contained, pure-vector SVGs in docs/. No external card/badge services,
-# no Unicode emoji inside SVGs, and full dark/light theme parity.
+# no Unicode emoji inside SVGs, outlined typography via tools/glyphs.json, and
+# full desktop light/dark + mobile adaptive parity.
 #
 # Every upstream PR linked in README.md is verified as merged on every run.
 
@@ -14,6 +15,7 @@ on:
     branches: [main]
     paths:
       - "tools/render_profile.py"
+      - "tools/glyphs.json"
       - ".github/workflows/render.yml"
 
 permissions:
@@ -34,7 +36,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: verify curated PRs and render dual-theme SVGs
+      - name: verify curated PRs and render dual-theme + mobile SVGs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python tools/render_profile.py --out docs
@@ -43,15 +45,13 @@ jobs:
         run: |
           python3 - <<'PY'
           import pathlib, xml.etree.ElementTree as ET
-          required = [
-              "docs/hero-dark.svg", "docs/hero-light.svg",
-              "docs/impact-dark.svg", "docs/impact-light.svg",
-              "docs/stack-dark.svg", "docs/stack-light.svg",
-              "docs/contact-dark.svg", "docs/contact-light.svg",
-              "docs/card-windows-mcp-dark.svg", "docs/card-windows-mcp-light.svg",
-              "docs/card-veritas-dark.svg", "docs/card-veritas-light.svg",
-              "docs/card-evalguard-dark.svg", "docs/card-evalguard-light.svg",
+          bases = [
+              "hero", "label-works", "label-impact", "label-year", "label-craft",
+              "work-windows-mcp", "work-veritas", "work-evalguard",
+              "impact", "year", "craft", "footer",
           ]
+          required = [f"docs/{b}-{m}.svg" for b in bases for m in ("light", "dark", "narrow")]
+          required += [f"docs/{c}-{m}.svg" for c in ("chip-also", "chip-merged") for m in ("light", "dark")]
           for path in required:
               p = pathlib.Path(path)
               if not p.exists() or p.stat().st_size == 0:

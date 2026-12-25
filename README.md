@@ -1,180 +1,85 @@
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/hero-dark.svg">
-    <img src="./docs/hero-light.svg" alt="CJstate — Go backend and cloud-native infrastructure" width="100%">
-  </picture>
-</div>
-
-<p align="center">
-  <a href="#about">About</a> ·
-  <a href="#featured-work">Featured Work</a> ·
-  <a href="#upstream-impact">Upstream Impact</a> ·
-  <a href="#engineering-loop">Engineering Loop</a> ·
-  <a href="#tech-stack">Tech Stack</a> ·
-  <a href="#contact">Contact</a>
+<p>
+  <picture><source media="(max-width: 600px)" srcset="./docs/hero-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/hero-dark.svg"><img src="./docs/hero-light.svg" alt="CJstate — Go backend, cloud-native and AI infrastructure" width="100%"></picture>
 </p>
 
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/snake-dark.svg?v=3">
-    <img src="./docs/snake-light.svg?v=3" alt="CJstate contribution graph" width="100%">
-  </picture>
-</div>
+<p>
+  <picture><source media="(max-width: 600px)" srcset="./docs/label-works-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/label-works-dark.svg"><img src="./docs/label-works-light.svg" alt="01 Selected Work — systems & core maintenance" width="100%"></picture>
+  <a href="https://github.com/CursorTouch/Windows-MCP"><picture><source media="(max-width: 600px)" srcset="./docs/work-windows-mcp-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/work-windows-mcp-dark.svg"><img src="./docs/work-windows-mcp-light.svg" alt="CursorTouch/Windows-MCP — core maintainer" width="100%"></picture></a>
+  <a href="https://github.com/CJstate/Veritas-Harness"><picture><source media="(max-width: 600px)" srcset="./docs/work-veritas-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/work-veritas-dark.svg"><img src="./docs/work-veritas-light.svg" alt="CJstate/Veritas-Harness — hash-chained replayable agent harness" width="100%"></picture></a>
+  <a href="https://github.com/CJstate/EvalGuard"><picture><source media="(max-width: 600px)" srcset="./docs/work-evalguard-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/work-evalguard-dark.svg"><img src="./docs/work-evalguard-light.svg" alt="CJstate/EvalGuard — statistical CI/CD gate for LLM evaluations" width="100%"></picture></a>
+</p>
 
----
-
-<a id="about"></a>
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-terminal-dark.svg"><img src="./docs/icon-terminal-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> About
-
-I work on the **failure paths** — a writer that accepts 6 of 8 bytes and returns `nil`, a protocol frame that overflows an `int`, a replica promoting stale metadata, a UTF-8 boundary that splits a character.
-
-Most of my work ships upstream into production open-source infrastructure (`prometheus`, `nats.go`, `fasthttp`, `klauspost/compress`, `tailscale/tailcat`, `dagu`). I also maintain **[`CursorTouch/Windows-MCP`](https://github.com/CursorTouch/Windows-MCP)** (13k+ stars), an MCP server for Windows computer use.
-
-> Electrical engineering undergraduate, **Class of 2027**. Open to **Backend / Cloud-Native / Infrastructure** internships and full-time roles.
-
----
-
-<a id="featured-work"></a>
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-cube-dark.svg"><img src="./docs/icon-cube-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Featured Work
-
-<table>
-  <tr>
-    <td width="33.3%" align="center">
-      <a href="https://github.com/CursorTouch/Windows-MCP">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./docs/card-windows-mcp-dark.svg">
-          <img src="./docs/card-windows-mcp-light.svg" alt="CursorTouch/Windows-MCP" width="100%">
-        </picture>
-      </a>
-    </td>
-    <td width="33.3%" align="center">
-      <a href="https://github.com/CJstate/Veritas-Harness">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./docs/card-veritas-dark.svg">
-          <img src="./docs/card-veritas-light.svg" alt="CJstate/Veritas-Harness" width="100%">
-        </picture>
-      </a>
-    </td>
-    <td width="33.3%" align="center">
-      <a href="https://github.com/CJstate/EvalGuard">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./docs/card-evalguard-dark.svg">
-          <img src="./docs/card-evalguard-light.svg" alt="CJstate/EvalGuard" width="100%">
-        </picture>
-      </a>
-    </td>
-  </tr>
-</table>
-
-- **[`CursorTouch/Windows-MCP`](https://github.com/CursorTouch/Windows-MCP)** — Core maintainer (`maintain` role) on the 13k+ star MCP server for Windows computer use.
-- **[`Veritas-Harness`](https://github.com/CJstate/Veritas-Harness)** — Zero-dependency agent harness with SHA-256 hash-chained JSONL logs and offline tool replay (`141` tests, Linux/macOS/Windows CI, Python 3.10–3.13).
-- **[`EvalGuard`](https://github.com/CJstate/EvalGuard)** — Statistical CI/CD gate over `lm-evaluation-harness` outputs that catches real regressions with a pooled standard-error noise band (`107` tests, zero deps, offline demo).
-
----
-
-<a id="upstream-impact"></a>
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-git-merge-dark.svg"><img src="./docs/icon-git-merge-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Upstream Impact
-
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/impact-dark.svg">
-    <img src="./docs/impact-light.svg" alt="CJstate upstream merged PR distribution" width="100%">
-  </picture>
-</div>
+<p align="left">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-also-dark.svg"><img src="./docs/chip-also-light.svg" alt="also" height="24"></picture>
+  <a href="https://github.com/search?q=repo%3Adagucloud%2Fdagu+author%3ACJstate+is%3Apr+is%3Amerged&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-dagu-dark.svg"><img src="./docs/chip-dagu-light.svg" alt="dagu merged PRs" height="24"></picture></a>
+  <a href="https://github.com/search?q=repo%3Apranshuparmar%2Fwitr+author%3ACJstate+is%3Apr+is%3Amerged&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-witr-dark.svg"><img src="./docs/chip-witr-light.svg" alt="witr merged PRs" height="24"></picture></a>
+  <a href="https://github.com/search?q=repo%3Atailscale%2Ftailcat+author%3ACJstate+is%3Apr+is%3Amerged&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-tailcat-dark.svg"><img src="./docs/chip-tailcat-light.svg" alt="tailcat merged PRs" height="24"></picture></a>
+  <a href="https://github.com/search?q=repo%3Aklauspost%2Fpgzip+author%3ACJstate+is%3Apr+is%3Amerged&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-pgzip-dark.svg"><img src="./docs/chip-pgzip-light.svg" alt="pgzip merged PRs" height="24"></picture></a>
+  <a href="https://github.com/search?q=repo%3Aklauspost%2Fcompress+author%3ACJstate+is%3Apr+is%3Amerged&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-compress-dark.svg"><img src="./docs/chip-compress-light.svg" alt="compress merged PRs" height="24"></picture></a>
+  <a href="https://github.com/search?q=repo%3Avalyala%2Ffasthttp+author%3ACJstate+is%3Apr+is%3Amerged&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-fasthttp-dark.svg"><img src="./docs/chip-fasthttp-light.svg" alt="fasthttp merged PRs" height="24"></picture></a>
+  <a href="https://github.com/search?q=repo%3Ahuggingface%2Fspeech-to-speech+author%3ACJstate+is%3Apr+is%3Amerged&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-speech-to-speech-dark.svg"><img src="./docs/chip-speech-to-speech-light.svg" alt="speech-to-speech merged PRs" height="24"></picture></a>
+  <a href="https://github.com/search?q=repo%3Ak8sgpt-ai%2Fk8sgpt+author%3ACJstate+is%3Apr+is%3Amerged&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-k8sgpt-dark.svg"><img src="./docs/chip-k8sgpt-light.svg" alt="k8sgpt merged PRs" height="24"></picture></a>
+  <a href="https://github.com/search?q=author%3ACJstate+type%3Apr+is%3Amerged+-user%3ACJstate&type=pullrequests"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/chip-merged-dark.svg"><img src="./docs/chip-merged-light.svg" alt="all merged PRs" height="24"></picture></a>
+</p>
 
 <br>
 
-Every row below is **re-verified as merged** against the GitHub API on every CI run.
+<p>
+  <picture><source media="(max-width: 600px)" srcset="./docs/label-impact-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/label-impact-dark.svg"><img src="./docs/label-impact-light.svg" alt="02 Upstream Impact — verified merged fixes in production infra" width="100%"></picture>
+  <picture><source media="(max-width: 600px)" srcset="./docs/impact-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/impact-dark.svg"><img src="./docs/impact-light.svg" alt="Upstream merged PR distribution by engineering domain" width="100%"></picture>
+</p>
 
-| Domain | Repository | Stars | Merged Fix | Failure Mode |
-|:--|:--|--:|:--|:--|
-| Observability | [`prometheus/prometheus`](https://github.com/prometheus/prometheus/pull/20352) | 68k | Map `GAUGE_HISTOGRAM` metadata type | Underscore mismatch classified gauge histograms as `UNKNOWN` |
-| Observability | [`prometheus/client_golang`](https://github.com/prometheus/client_golang/pull/2221) | 6.1k | Guard `promlint` on unnamed `MetricFamily` | Single unnamed metric family panicked the linter |
-| Messaging | [`nats-io/nats.go`](https://github.com/nats-io/nats.go/pull/2261) | 6.8k | Reject integer overflow in protocol parser | Oversized length wrapped and risked connection mis-framing |
-| HTTP | [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2541) | 24k | Return `io.ErrShortWrite` in five `WriteTo` paths | Partial writes returned as success across headers, URI, cookie |
-| Security | [`valyala/fasthttp`](https://github.com/valyala/fasthttp/pull/2638) | 24k | Stop dumping header block on bad start line | Malformed request leaked `Cookie` / `Authorization` into errors |
-| Compression | [`klauspost/compress`](https://github.com/klauspost/compress/pull/1316) | 5.8k | Report short writes of gzip CRC/ISIZE footer | 4 of 8 footer bytes written still returned `nil` error |
-| Compression | [`klauspost/pgzip`](https://github.com/klauspost/pgzip/pull/90) | 1.2k | Check short writes in gzip header & fields | Truncated stream header produced no error |
-| Networking | [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/217) | 13k | Reject port `0` in forward remote address | Invalid zero port accepted as a forwarding target |
-| Networking | [`tailscale/tailcat`](https://github.com/tailscale/tailcat/pull/191) | 13k | Preserve connection addresses on half-close | Remote address dropped during half-close lifecycle |
-| Networking | [`HyNetworks/hysteria`](https://github.com/HyNetworks/hysteria/pull/1723) | 23k | Reject UDP messages over `uint8` fragment limit | Oversized fragment count wrapped to a smaller value |
-| Orchestration | [`dagucloud/dagu`](https://github.com/dagucloud/dagu/pull/3579) | 4.9k | Retry smaller batch after partial budget overrun | **31 merged PRs** across executors, `until`, and `foreach` |
-| Kubernetes | [`cybozu-go/moco`](https://github.com/cybozu-go/moco/pull/968) | 387 | Clear stale replication metadata on failover | Promoted MySQL primary retained obsolete replica state |
-| Kubernetes | [`k8sgpt-ai/k8sgpt-operator`](https://github.com/k8sgpt-ai/k8sgpt-operator/pull/868) | 494 | Emit one `Result` per analyzer filter kind | Multiple analyzer filter kinds collapsed during reconcile |
-| Logging | [`rs/zerolog`](https://github.com/rs/zerolog/pull/847) | 13k | Keep attrs with empty key & non-zero value | Valid structured log attribute silently dropped |
-| Cloud / Redis | [`aws-powertools`](https://github.com/aws-powertools/powertools-lambda-python/pull/8779) | 3.3k | Derive Redis orphan lock timeout from expiry | Idempotency lock timeout drifted from configured TTL |
-| AI Infra | [`huggingface/speech-to-speech`](https://github.com/huggingface/speech-to-speech/pull/962) | 14k | Clean up completed ZeroGPU lease IPC artifacts | **6 merged PRs** covering IPC leaks, JSON compaction, VAD |
-| AI Security | [`NVIDIA/SkillEvaluator`](https://github.com/NVIDIA/SkillEvaluator/pull/1168) | 5.1k | Exclude doc ranges & netmasks from PII IP scan | False-positive PII alerts on RFC documentation CIDRs |
-| Compiler | [`sveltejs/svelte`](https://github.com/sveltejs/svelte/pull/19551) | 90k | Report invalid transition modifiers at compile time | Invalid modifier slipped past build and threw at runtime |
+| Repository | Stars | Merged PR | Failure Mode Fixed |
+|:--|:--|--:|:--|
+| `caddyserver/caddy` | 80k | [`#8517`](https://github.com/caddyserver/caddy/pull/8517) | Avoid panic importing block-placeholder snippet |
+| `prometheus/prometheus` | 68k | [`#20351`](https://github.com/prometheus/prometheus/pull/20351) · [`#20352`](https://github.com/prometheus/prometheus/pull/20352) | Propagate OTLP Commit errors; map gauge histogram metadata |
+| `juanfont/headscale` | 47k | [`#3650`](https://github.com/juanfont/headscale/pull/3650) | Reject pre-0.23 databases missing a migrations table |
+| `labstack/echo` | 33k | [`#3259`](https://github.com/labstack/echo/pull/3259) | Report short writes when HTTP response writes truncate |
+| `valyala/fasthttp` | 24k | [`#2638`](https://github.com/valyala/fasthttp/pull/2638) · [`#2541`](https://github.com/valyala/fasthttp/pull/2541) | Stop header credential leaks; short writes in 5 paths |
+| `HyNetworks/hysteria` | 23k | [`#1723`](https://github.com/HyNetworks/hysteria/pull/1723) | Reject UDP messages exceeding uint8 fragment limit |
+| `tailscale/tailcat` | 13k | [`#217`](https://github.com/tailscale/tailcat/pull/217) · [`#191`](https://github.com/tailscale/tailcat/pull/191) | Guard port 0; keep addresses on half-close (7 PRs) |
+| `rs/zerolog` | 13k | [`#847`](https://github.com/rs/zerolog/pull/847) | Preserve structured log attrs with empty key |
+| `etcd-io/bbolt` | 9.9k | [`#1400`](https://github.com/etcd-io/bbolt/pull/1400) | Reject bucket names exceeding `MaxKeySize` |
+| `nats-io/nats.go` | 6.8k | [`#2261`](https://github.com/nats-io/nats.go/pull/2261) | Reject integer overflow in protocol parser |
+| `prometheus/client_golang` | 6.1k | [`#2221`](https://github.com/prometheus/client_golang/pull/2221) | Guard `promlint` panic on unnamed metric families |
+| `klauspost/compress` | 5.8k | [`#1372`](https://github.com/klauspost/compress/pull/1372) · [`#1316`](https://github.com/klauspost/compress/pull/1316) | Report short writes in zstd/gzip (6 PRs + 7 in `pgzip`) |
 
 <details>
-<summary><strong>More verified merged fixes</strong></summary>
-<br>
+<summary><strong>More verified merged fixes — Kubernetes, Orchestration & AI Infra</strong></summary>
 
-- [`klauspost/compress#1371`](https://github.com/klauspost/compress/pull/1371) — Report `io.ErrShortWrite` when flate output truncates (6 merged PRs in `compress`, 7 in `pgzip`).
-- Browse all merged PRs: [github.com/pulls (`author:CJstate is:merged`)](https://github.com/search?q=author%3ACJstate+type%3Apr+is%3Amerged&type=pullrequests).
+| Repository | Stars | Merged PR | Failure Mode Fixed |
+|:--|:--|--:|:--|
+| `sveltejs/svelte` | 90k | [`#19551`](https://github.com/sveltejs/svelte/pull/19551) | Catch invalid transition modifiers at compile time |
+| `trycua/cua` | 37k | [`#9922`](https://github.com/trycua/cua/pull/9922) | Report peak running count for density benchmarks |
+| `pranshuparmar/witr` | 24k | [`#260`](https://github.com/pranshuparmar/witr/pull/260) | Match exact names in quoted CLI paths (8 PRs) |
+| `openai/codex-security` | 15k | [`#3146`](https://github.com/openai/codex-security/pull/3146) | Preserve linked follow-ups on tied parent evidence |
+| `huggingface/speech-to-speech` | 14k | [`#962`](https://github.com/huggingface/speech-to-speech/pull/962) | Clean up ZeroGPU lease IPC artifacts (6 PRs) |
+| `CursorTouch/Windows-MCP` | 13k | [`#758`](https://github.com/CursorTouch/Windows-MCP/pull/758) | Stop fuzzy-matching missing process names (4 PRs) |
+| `NVIDIA/SkillEvaluator` | 5.2k | [`#1168`](https://github.com/NVIDIA/SkillEvaluator/pull/1168) | Exclude RFC doc ranges & netmasks from PII IP scan |
+| `dagucloud/dagu` | 4.9k | [`#3579`](https://github.com/dagucloud/dagu/pull/3579) | Retry smaller batch after budget overrun (31 PRs) |
+| `aws-powertools/lambda-py` | 3.3k | [`#8779`](https://github.com/aws-powertools/powertools-lambda-python/pull/8779) | Derive Redis orphan lock timeout from expiry |
+| `klauspost/pgzip` | 1.2k | [`#90`](https://github.com/klauspost/pgzip/pull/90) | Check short writes in gzip header & fields (7 PRs) |
+| `k8sgpt-ai/k8sgpt-operator` | 495 | [`#868`](https://github.com/k8sgpt-ai/k8sgpt-operator/pull/868) | Emit one `Result` per analyzer filter kind |
+| `cybozu-go/moco` | 387 | [`#968`](https://github.com/cybozu-go/moco/pull/968) | Clear stale replication metadata on failover |
+
+Every PR link above is re-verified as merged against the GitHub API on each CI run.
 
 </details>
 
----
+<br>
 
-<a id="engineering-loop"></a>
+<p>
+  <picture><source media="(max-width: 600px)" srcset="./docs/label-year-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/label-year-dark.svg"><img src="./docs/label-year-light.svg" alt="03 The Past Year — cadence & milestones" width="100%"></picture>
+  <picture><source media="(max-width: 600px)" srcset="./docs/year-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/year-dark.svg"><img src="./docs/year-light.svg" alt="Contribution cadence and milestones over the past year" width="100%"></picture>
+</p>
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-layers-dark.svg"><img src="./docs/icon-layers-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Engineering Loop
+<br>
 
-<table>
-  <tr>
-    <td width="25%" valign="top">
-      <strong><code>01</code> Reproduce</strong><br><br>
-      A minimal script, not a hunch. If it does not fail twice, it is not a bug report yet.
-    </td>
-    <td width="25%" valign="top">
-      <strong><code>02</code> Lock It Red</strong><br><br>
-      Write the smallest failing regression test first so the fix starts with proof.
-    </td>
-    <td width="25%" valign="top">
-      <strong><code>03</code> Fix the Class</strong><br><br>
-      Narrow, root-cause change that eliminates the whole failure class without churn.
-    </td>
-    <td width="25%" valign="top">
-      <strong><code>04</code> Leave It Green</strong><br><br>
-      Run the relevant suite and report exact commands so review takes one minute.
-    </td>
-  </tr>
-</table>
+<p>
+  <picture><source media="(max-width: 600px)" srcset="./docs/label-craft-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/label-craft-dark.svg"><img src="./docs/label-craft-light.svg" alt="04 Approach & Stack — how I debug production systems" width="100%"></picture>
+  <picture><source media="(max-width: 600px)" srcset="./docs/craft-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/craft-dark.svg"><img src="./docs/craft-light.svg" alt="Debugging method and technical stack" width="100%"></picture>
+</p>
 
----
-
-<a id="tech-stack"></a>
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-wrench-dark.svg"><img src="./docs/icon-wrench-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Tech Stack
-
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/stack-dark.svg">
-    <img src="./docs/stack-light.svg" alt="Go, Python, Kubernetes, Prometheus, Docker, Linux, GitHub Actions, pytest" width="100%">
-  </picture>
-</div>
-
----
-
-<a id="contact"></a>
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/icon-mail-dark.svg"><img src="./docs/icon-mail-light.svg" width="18" height="18" align="absmiddle" alt=""></picture> Contact
-
-<div align="center">
-  <a href="mailto:1507965754@qq.com">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./docs/contact-dark.svg">
-      <img src="./docs/contact-light.svg" alt="Contact CJstate — 1507965754@qq.com" width="100%">
-    </picture>
-  </a>
-</div>
-
-<p align="center">
-  <a href="mailto:1507965754@qq.com"><strong>1507965754@qq.com</strong></a> ·
-  <a href="https://github.com/CJstate"><strong>github.com/CJstate</strong></a>
+<p>
+  <a href="mailto:1507965754@qq.com"><picture><source media="(max-width: 600px)" srcset="./docs/footer-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="./docs/footer-dark.svg"><img src="./docs/footer-light.svg" alt="Correctness on the failure path — 1507965754@qq.com" width="100%"></picture></a>
 </p>

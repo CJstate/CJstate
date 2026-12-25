@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Render CJstate's dual-theme GitHub profile SVGs from live GitHub API data.
+"""Render CJstate's editorial GitHub profile SVGs from live GitHub API data.
 
-All visuals are plain, self-contained, pure-vector SVGs committed to docs/:
-  - Zero third-party badge/card services (no timeouts, no rate limits, no broken icons).
-  - Zero Unicode emoji inside SVG <text> (renders identically on every OS & browser).
-  - Zero external <image href> inside SVGs (never blocked by browser or GitHub Camo).
-  - Full dark + light theme parity via <picture> prefers-color-scheme.
-
-The script also verifies every curated upstream PR named in README.md against the
-GitHub API, so a row cannot claim "merged" after a revert or status change.
+Design principles:
+  - Frameless, transparent canvas that sits directly on GitHub's light/dark page.
+  - Real outlined vector typography loaded from tools/glyphs.json (Old Standard TT
+    + IBM Plex Mono) so text renders identically on every OS, browser, and Camo.
+  - Three modes for every visual block: desktop light (900px), desktop dark (900px),
+    and mobile narrow (420px, self-adapting via prefers-color-scheme paint servers).
+  - Zero third-party badge services, zero external <image href>, zero emoji in SVGs.
+  - Every curated upstream PR cited in README.md is re-verified as merged via API.
 
 Usage:
     python tools/render_profile.py --check          # verify curated PRs only
@@ -18,39 +18,51 @@ Usage:
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 API = "https://api.github.com"
 USER = "CJstate"
 SELF_REPO = f"{USER}/{USER}"
+HERE = Path(__file__).resolve().parent
 
-# Every PR linked in README.md. Checked against the GitHub API on every CI run.
+# Every PR cited as merged in README.md. Checked live against the GitHub API on every run.
 CURATED_PRS: list[tuple[str, int]] = [
+    ("prometheus/prometheus", 20351),
     ("prometheus/prometheus", 20352),
     ("prometheus/client_golang", 2221),
-    ("nats-io/nats.go", 2261),
+    ("caddyserver/caddy", 8517),
     ("valyala/fasthttp", 2541),
     ("valyala/fasthttp", 2638),
-    ("klauspost/compress", 1316),
-    ("klauspost/compress", 1371),
-    ("klauspost/pgzip", 90),
+    ("juanfont/headscale", 3650),
+    ("labstack/echo", 3259),
+    ("HyNetworks/hysteria", 1723),
     ("tailscale/tailcat", 217),
     ("tailscale/tailcat", 191),
-    ("HyNetworks/hysteria", 1723),
+    ("nats-io/nats.go", 2261),
+    ("etcd-io/bbolt", 1400),
+    ("klauspost/compress", 1316),
+    ("klauspost/compress", 1372),
+    ("klauspost/pgzip", 90),
+    ("rs/zerolog", 847),
     ("dagucloud/dagu", 3579),
+    ("pranshuparmar/witr", 260),
     ("cybozu-go/moco", 968),
     ("k8sgpt-ai/k8sgpt-operator", 868),
-    ("rs/zerolog", 847),
     ("aws-powertools/powertools-lambda-python", 8779),
     ("huggingface/speech-to-speech", 962),
     ("NVIDIA/SkillEvaluator", 1168),
+    ("openai/codex-security", 3146),
+    ("trycua/cua", 9922),
     ("sveltejs/svelte", 19551),
+    ("CursorTouch/Windows-MCP", 758),
 ]
 
 FLAGSHIP_REPOS: list[tuple[str, str]] = [
@@ -59,396 +71,138 @@ FLAGSHIP_REPOS: list[tuple[str, str]] = [
     ("CJstate", "EvalGuard"),
 ]
 
-# Domain classification for live merged PR breakdown (all verified external repos).
-DOMAIN_RULES: list[tuple[str, tuple[str, ...]]] = [
+# Representative upstream repos classified by engineering domain.
+# Examples shown in the chart are sorted by LIVE GitHub star count (descending),
+# so recognizable production repositories always lead each row.
+DOMAIN_DEFS: list[tuple[str, tuple[str, ...]]] = [
     (
-        "Protocol · Net · Compression",
+        "Core Go · Compression · Workflow",
         (
-            "tailscale/tailcat",
-            "valyala/fasthttp",
+            "dagucloud/dagu",
+            "etcd-io/bbolt",
             "klauspost/compress",
             "klauspost/pgzip",
             "nats-io/nats.go",
-            "HyNetworks/hysteria",
-            "go-jose/go-jose",
-            "redis/rueidis",
-            "dreamhunter2333/cloudflare_temp_email",
-        ),
-    ),
-    (
-        "Workflow & Orchestration",
-        (
-            "dagucloud/dagu",
-            "flyhero/antumi",
-            "syncronix-labs/aegora",
+            "rs/zerolog",
             "bmf-san/ggc",
-            "pranshuparmar/witr",
+            "syncronix-labs/aegora",
             "grafviktor/goto",
         ),
     ),
     (
-        "Cloud-Native & Observability",
+        "Networking · HTTP · Transport",
         (
-            "prometheus/prometheus",
-            "prometheus/client_golang",
-            "k8sgpt-ai/k8sgpt",
-            "k8sgpt-ai/k8sgpt-operator",
-            "cybozu-go/moco",
-            "rs/zerolog",
-            "aws-powertools/powertools-lambda-python",
+            "caddyserver/caddy",
+            "juanfont/headscale",
+            "labstack/echo",
+            "valyala/fasthttp",
+            "HyNetworks/hysteria",
+            "tailscale/tailcat",
+            "slack-go/slack",
+            "dreamhunter2333/cloudflare_temp_email",
+            "go-jose/go-jose",
+            "redis/rueidis",
         ),
     ),
     (
-        "AI · Agent · DevTooling",
+        "Cloud-Native · K8s · Observability",
         (
-            "CursorTouch/Windows-MCP",
+            "prometheus/prometheus",
+            "istio/istio",
+            "prometheus/client_golang",
+            "k8sgpt-ai/k8sgpt",
+            "k8sgpt-ai/k8sgpt-operator",
+            "stern/stern",
+            "cybozu-go/moco",
+            "aws-powertools/powertools-lambda-python",
+            "DependencyTrack/dependency-track",
+        ),
+    ),
+    (
+        "AI Infra · Tooling · Security",
+        (
+            "pranshuparmar/witr",
+            "trycua/cua",
+            "projectdiscovery/nuclei",
+            "openai/codex-security",
             "huggingface/speech-to-speech",
+            "TencentCloud/Octop",
+            "CursorTouch/Windows-MCP",
+            "simonw/llm",
             "NVIDIA/SkillEvaluator",
-            "Mihirajmera/agent-access-review",
+            "dataiku/kiji-proxy",
+            "flyhero/antumi",
             "JetBrains/thinkrail",
-            "facefusion/facefusion",
+            "vitali87/code-graph-rag",
+            "Mihirajmera/agent-access-review",
+            "dsd2077/CyberVerse",
+            "pingdotgg/t3code",
+            "BuilderIO/agent-native",
+            "ahujasid/mcp-for-blender",
+            "jazzenchen/agent-hud-open",
             "Alishahryar1/free-claude-code",
-            "luongnv89/claude-howto",
-            "tradermonty/claude-trading-skills",
-            "NanmiCoder/cc-haha",
+            "Twigpine/openclaude",
+            "YishenTu/claudian",
+            "linshenkx/prompt-optimizer",
+            "kyutai-labs/pocket-tts",
+            "breezeblue-ai/breeze-tts",
+            "AstrBotDevs/AstrBot",
         ),
     ),
 ]
 
-# Verified Simple Icons 24x24 vector paths (embedded inline, zero external fetches).
-STACK_ITEMS: list[dict[str, str]] = [
-    {
-        "label": "Go",
-        "sub": "Systems",
-        "dark_color": "#00ADD8",
-        "light_color": "#007D9C",
-        "d": (
-            "M1.811 10.231c-.047 0-.058-.023-.035-.059l.246-.315c.023-.035.081-.058.128-.058h4.172"
-            "c.046 0 .058.035.035.07l-.199.303c-.023.036-.082.07-.117.07zM.047 11.306c-.047 0-.059-.023-.035-.058"
-            "l.245-.316c.023-.035.082-.058.129-.058h5.328c.047 0 .07.035.058.07l-.093.28c-.012.047-.058.07-.105.07z"
-            "m2.828 1.075c-.047 0-.059-.035-.035-.07l.163-.292c.023-.035.07-.07.117-.07h2.337c.047 0 .07.035.07.082"
-            "l-.023.28c0 .047-.047.082-.082.082zm12.129-2.36c-.736.187-1.239.327-1.963.514-.176.046-.187.058-.34-.117"
-            "-.174-.199-.303-.327-.548-.444-.737-.362-1.45-.257-2.115.175-.795.514-1.204 1.274-1.192 2.22.011.935.654 1.706 1.577 1.835"
-            ".795.105 1.46-.175 1.987-.77.105-.13.198-.27.315-.434H10.47c-.245 0-.304-.152-.222-.35.152-.362.432-.97.596-1.274"
-            "a.315.315 0 01.292-.187h4.253c-.023.316-.023.631-.07.947a4.983 4.983 0 01-.958 2.29c-.841 1.11-1.94 1.8-3.33 1.986"
-            "-1.145.152-2.209-.07-3.143-.77-.865-.655-1.356-1.52-1.484-2.595-.152-1.274.222-2.419.993-3.424"
-            ".83-1.086 1.928-1.776 3.272-2.02 1.098-.2 2.15-.07 3.096.571.62.41 1.063.97 1.356 1.648.07.105.023.164-.117.2"
-            "m3.868 6.461c-1.064-.024-2.034-.328-2.852-1.029a3.665 3.665 0 01-1.262-2.255c-.21-1.32.152-2.489.947-3.529"
-            ".853-1.122 1.881-1.706 3.272-1.95 1.192-.21 2.314-.095 3.33.595.923.63 1.496 1.484 1.648 2.605.198 1.578-.257 2.863-1.344 3.962"
-            "-.771.783-1.718 1.273-2.805 1.495-.315.06-.63.07-.934.106zm2.78-4.72c-.011-.153-.011-.27-.034-.387"
-            "-.21-1.157-1.274-1.81-2.384-1.554-1.087.245-1.788.935-2.045 2.033-.21.912.234 1.835 1.075 2.21"
-            ".643.28 1.285.244 1.905-.07.923-.48 1.425-1.228 1.484-2.233z"
-        ),
-    },
-    {
-        "label": "Python",
-        "sub": "Tooling · AI",
-        "dark_color": "#4B8BBE",
-        "light_color": "#2F6690",
-        "d": (
-            "M14.25.18l.9.2.73.26.59.3.45.32.34.34.25.34.16.33.1.3.04.26.02.2-.01.13V8.5l-.05.63-.13.55-.21.46-.26.38"
-            "-.3.31-.33.25-.35.19-.35.14-.33.1-.3.07-.26.04-.21.02H8.77l-.69.05-.59.14-.5.22-.41.27-.33.32-.27.35-.2.36"
-            "-.15.37-.1.35-.07.32-.04.27-.02.21v3.06H3.17l-.21-.03-.28-.07-.32-.12-.35-.18-.36-.26-.36-.36-.35-.46-.32-.59"
-            "-.28-.73-.21-.88-.14-1.05-.05-1.23.06-1.22.16-1.04.24-.87.32-.71.36-.57.4-.44.42-.33.42-.24.4-.16.36-.1.32-.05"
-            ".24-.01h.16l.06.01h8.16v-.83H6.18l-.01-2.75-.02-.37.05-.34.11-.31.17-.28.25-.26.31-.23.38-.2.44-.18.51-.15"
-            ".58-.12.64-.1.71-.06.77-.04.84-.02 1.27.05zm-6.3 1.98l-.23.33-.08.41.08.41.23.34.33.22.41.09.41-.09.33-.22.23-.34"
-            ".08-.41-.08-.41-.23-.33-.33-.22-.41-.09-.41.09zm13.09 3.95l.28.06.32.12.35.18.36.27.36.35.35.47.32.59.28.73"
-            ".21.88.14 1.04.05 1.23-.06 1.23-.16 1.04-.24.86-.32.71-.36.57-.4.45-.42.33-.42.24-.4.16-.36.09-.32.05-.24.02"
-            "-.16-.01h-8.22v.82h5.84l.01 2.76.02.36-.05.34-.11.31-.17.29-.25.25-.31.24-.38.2-.44.17-.51.15-.58.13-.64.09"
-            "-.71.07-.77.04-.84.01-1.27-.04-1.07-.14-.9-.2-.73-.25-.59-.3-.45-.33-.34-.34-.25-.34-.16-.33-.1-.3-.04-.25"
-            "-.02-.2.01-.13v-5.34l.05-.64.13-.54.21-.46.26-.38.3-.32.33-.24.35-.2.35-.14.33-.1.3-.06.26-.04.21-.02.13-.01"
-            "h5.84l.69-.05.59-.14.5-.21.41-.28.33-.32.27-.35.2-.36.15-.36.1-.35.07-.32.04-.28.02-.21V6.07h2.09l.14.01z"
-            "m-6.47 14.25l-.23.33-.08.41.08.41.23.33.33.23.41.08.41-.08.33-.23.23-.33.08-.41-.08-.41-.23-.33-.33-.23-.41-.08-.41.08z"
-        ),
-    },
-    {
-        "label": "Kubernetes",
-        "sub": "Operators",
-        "dark_color": "#4E82F2",
-        "light_color": "#2858C5",
-        "d": (
-            "M10.204 14.35l.007.01-.999 2.413a5.171 5.171 0 0 1-2.075-2.597l2.578-.437.004.005a.44.44 0 0 1 .484.606z"
-            "m-.833-2.129a.44.44 0 0 0 .173-.756l.002-.011L7.585 9.7a5.143 5.143 0 0 0-.73 3.255l2.514-.725.002-.009z"
-            "m1.145-1.98a.44.44 0 0 0 .699-.337l.01-.005.15-2.62a5.144 5.144 0 0 0-3.01 1.442l2.147 1.523.004-.002z"
-            "m.76 2.75l.723.349.722-.347.18-.78-.5-.623h-.804l-.5.623.179.779zm1.5-3.095a.44.44 0 0 0 .7.336l.008.003"
-            " 2.134-1.513a5.188 5.188 0 0 0-2.992-1.442l.148 2.615.002.001zm10.876 5.97l-5.773 7.181a1.6 1.6 0 0 1-1.248.594"
-            "l-9.261.003a1.6 1.6 0 0 1-1.247-.596l-5.776-7.18a1.583 1.583 0 0 1-.307-1.34L2.1 5.573c.108-.47.425-.864.863-1.073"
-            "L11.305.513a1.606 1.606 0 0 1 1.385 0l8.345 3.985c.438.209.755.604.863 1.073l2.062 8.955c.108.47-.005.963-.308 1.34z"
-            "m-3.289-2.057c-.042-.01-.103-.026-.145-.034-.174-.033-.315-.025-.479-.038-.35-.037-.638-.067-.895-.148"
-            "-.105-.04-.18-.165-.216-.216l-.201-.059a6.45 6.45 0 0 0-.105-2.332 6.465 6.465 0 0 0-.936-2.163c.052-.047.15-.133.177-.159"
-            ".008-.09.001-.183.094-.282.197-.185.444-.338.743-.522.142-.084.273-.137.415-.242.032-.024.076-.062.11-.089"
-            ".24-.191.295-.52.123-.736-.172-.216-.506-.236-.745-.045-.034.027-.08.062-.111.088-.134.116-.217.23-.33.35"
-            "-.246.25-.45.458-.673.609-.097.056-.239.037-.303.033l-.19.135a6.545 6.545 0 0 0-4.146-2.003l-.012-.223"
-            "c-.065-.062-.143-.115-.163-.25-.022-.268.015-.557.057-.905.023-.163.061-.298.068-.475.001-.04-.001-.099-.001-.142"
-            " 0-.306-.224-.555-.5-.555-.275 0-.499.249-.499.555l.001.014c0 .041-.002.092 0 .128.006.177.044.312.067.475"
-            ".042.348.078.637.056.906a.545.545 0 0 1-.162.258l-.012.211a6.424 6.424 0 0 0-4.166 2.003 8.373 8.373 0 0 1-.18-.128"
-            "c-.09.012-.18.04-.297-.029-.223-.15-.427-.358-.673-.608-.113-.12-.195-.234-.329-.349-.03-.026-.077-.062-.111-.088"
-            "a.594.594 0 0 0-.348-.132.481.481 0 0 0-.398.176c-.172.216-.117.546.123.737l.007.005.104.083c.142.105.272.159.414.242"
-            ".299.185.546.338.743.522.076.082.09.226.1.288l.16.143a6.462 6.462 0 0 0-1.02 4.506l-.208.06c-.055.072-.133.184-.215.217"
-            "-.257.081-.546.11-.895.147-.164.014-.305.006-.48.039-.037.007-.09.02-.133.03l-.004.002-.007.002c-.295.071-.484.342-.423.608"
-            ".061.267.349.429.645.365l.007-.001.01-.003.129-.029c.17-.046.294-.113.448-.172.33-.118.604-.217.87-.256"
-            ".112-.009.23.069.288.101l.217-.037a6.5 6.5 0 0 0 2.88 3.596l-.09.218c.033.084.069.199.044.282-.097.252-.263.517-.452.813"
-            "-.091.136-.185.242-.268.399-.02.037-.045.095-.064.134-.128.275-.034.591.213.71.248.12.556-.007.69-.282v-.002"
-            "c.02-.039.046-.09.062-.127.07-.162.094-.301.144-.458.132-.332.205-.68.387-.897.05-.06.13-.082.215-.105l.113-.205"
-            "a6.453 6.453 0 0 0 4.609.012l.106.192c.086.028.18.042.256.155.136.232.229.507.342.84.05.156.074.295.145.457"
-            ".016.037.043.09.062.129.133.276.442.402.69.282.247-.118.341-.435.213-.71-.02-.039-.045-.096-.065-.134-.083-.156-.177-.261-.268-.398"
-            "-.19-.296-.346-.541-.443-.793-.04-.13.007-.21.038-.294-.018-.022-.059-.144-.083-.202a6.499 6.499 0 0 0 2.88-3.622"
-            "c.064.01.176.03.213.038.075-.05.144-.114.28-.104.266.039.54.138.87.256.154.06.277.128.448.173.036.01.088.019.13.028"
-            "l.009.003.007.001c.297.064.584-.098.645-.365.06-.266-.128-.537-.423-.608zM16.4 9.701l-1.95 1.746v.005a.44.44 0 0 0 .173.757"
-            "l.003.01 2.526.728a5.199 5.199 0 0 0-.108-1.674A5.208 5.208 0 0 0 16.4 9.7zm-4.013 5.325a.437.437 0 0 0-.404-.232"
-            ".44.44 0 0 0-.372.233h-.002l-1.268 2.292a5.164 5.164 0 0 0 3.326.003l-1.27-2.296h-.01zm1.888-1.293a.44.44 0 0 0-.27.036"
-            ".44.44 0 0 0-.214.572l-.003.004 1.01 2.438a5.15 5.15 0 0 0 2.081-2.615l-2.6-.44-.004.005z"
-        ),
-    },
-    {
-        "label": "Prometheus",
-        "sub": "Metrics",
-        "dark_color": "#E6522C",
-        "light_color": "#C2410C",
-        "d": (
-            "M12 0C5.373 0 0 5.372 0 12c0 6.627 5.373 12 12 12s12-5.373 12-12c0-6.628-5.373-12-12-12z"
-            "m0 22.46c-1.885 0-3.414-1.26-3.414-2.814h6.828c0 1.553-1.528 2.813-3.414 2.813z"
-            "m5.64-3.745H6.36v-2.046h11.28v2.046zm-.04-3.098H6.391c-.037-.043-.075-.086-.111-.13"
-            "-1.155-1.401-1.427-2.133-1.69-2.879-.005-.025 1.4.287 2.395.511 0 0 .513.119 1.262.255"
-            "-.72-.843-1.147-1.915-1.147-3.01 0-2.406 1.845-4.508 1.18-6.207.648.053 1.34 1.367 1.387 3.422"
-            ".689-.951.977-2.69.977-3.755 0-1.103.727-2.385 1.454-2.429-.648 1.069.168 1.984.894 4.256"
-            ".272.854.237 2.29.447 3.201.07-1.892.395-4.652 1.595-5.605-.529 1.2.079 2.702.494 3.424"
-            ".671 1.164 1.078 2.047 1.078 3.716a4.642 4.642 0 01-1.11 2.996c.792-.149 1.34-.283 1.34-.283"
-            "l2.573-.502s-.374 1.538-1.81 3.019z"
-        ),
-    },
-    {
-        "label": "Docker",
-        "sub": "Containers",
-        "dark_color": "#2496ED",
-        "light_color": "#1A6FD4",
-        "d": (
-            "M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888"
-            "c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888"
-            "c0 .102.082.185.185.185m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887"
-            "c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887"
-            "c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887"
-            "c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888"
-            "c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888"
-            "c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887"
-            "c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888"
-            "c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087"
-            "-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661"
-            "-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124"
-            " 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136"
-            " 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"
-        ),
-    },
-    {
-        "label": "Linux",
-        "sub": "POSIX · Net",
-        "dark_color": "#FCC624",
-        "light_color": "#9A6B00",
-        "d": (
-            "M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02"
-            "-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839"
-            "-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536"
-            ".058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47"
-            ".526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003"
-            "c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853"
-            ".023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003"
-            "c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483"
-            "-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198"
-            ".19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024"
-            "a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133"
-            "a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4"
-            "c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334"
-            " 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02"
-            "a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135"
-            ".146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024"
-            "-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267"
-            ".248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015"
-            "c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068"
-            " 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535"
-            "c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399"
-            "v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267"
-            "a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005"
-            "c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131"
-            "h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473"
-            ".286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335"
-            ".59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537"
-            "v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135"
-            "-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35"
-            "-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067"
-            "a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396"
-            "-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854"
-            "a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465"
-            ".21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005"
-            "c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01"
-            "c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14"
-            "l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191"
-            "-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814"
-            ".12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752"
-            "l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294"
-            "-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23"
-            "v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47"
-            "h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535"
-            "-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2"
-            ".096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267"
-            ".128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004"
-            ".063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065z"
-            "m-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133"
-            ".08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z"
-        ),
-    },
-    {
-        "label": "GH Actions",
-        "sub": "CI / CD",
-        "dark_color": "#58A6FF",
-        "light_color": "#0969DA",
-        "d": (
-            "M10.984 13.836a.5.5 0 0 1-.353-.146l-.745-.743a.5.5 0 1 1 .706-.708l.392.391 1.181-1.18a.5.5 0 0 1 .708.707"
-            "l-1.535 1.533a.504.504 0 0 1-.354.146zm9.353-.147l1.534-1.532a.5.5 0 0 0-.707-.707l-1.181 1.18-.392-.391"
-            "a.5.5 0 1 0-.706.708l.746.743a.497.497 0 0 0 .706-.001zM4.527 7.452l2.557-1.585A1 1 0 0 0 7.09 4.17"
-            "L4.533 2.56A1 1 0 0 0 3 3.406v3.196a1.001 1.001 0 0 0 1.527.85zm2.03-2.436L4 6.602V3.406l2.557 1.61z"
-            "M24 12.5c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3h-2.08a3.503 3.503 0 0 1-3.46 3"
-            " 3.502 3.502 0 0 1-3.46-3h-.558c-.972 0-1.85-.399-2.482-1.042V17c0 1.654 1.346 3 3 3h.04"
-            "c.244-1.693 1.7-3 3.46-3 1.93 0 3.5 1.57 3.5 3.5S13.43 24 11.5 24a3.502 3.502 0 0 1-3.46-3H8"
-            "c-2.206 0-4-1.794-4-4V9.899A5.008 5.008 0 0 1 0 5c0-2.757 2.243-5 5-5s5 2.243 5 5"
-            "a5.005 5.005 0 0 1-4.952 4.998A2.482 2.482 0 0 0 7.482 12h.558c.244-1.693 1.7-3 3.46-3"
-            "a3.502 3.502 0 0 1 3.46 3h2.08a3.503 3.503 0 0 1 3.46-3c1.93 0 3.5 1.57 3.5 3.5z"
-            "m-15 8c0 1.378 1.122 2.5 2.5 2.5s2.5-1.122 2.5-2.5-1.122-2.5-2.5-2.5S9 19.122 9 20.5z"
-            "M5 9c2.206 0 4-1.794 4-4S7.206 1 5 1 1 2.794 1 5s1.794 4 4 4zm9 3.5c0-1.378-1.122-2.5-2.5-2.5"
-            "S9 11.122 9 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm9 0c0-1.378-1.122-2.5-2.5-2.5"
-            "S18 11.122 18 12.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5zm-13 8a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0z"
-            "m2 0a.5.5 0 1 0 1 0 .5.5 0 0 0-1 0zm12 0c0 1.93-1.57 3.5-3.5 3.5a3.503 3.503 0 0 1-3.46-3.002"
-            "c-.007.001-.013.005-.021.005l-.506.017h-.017a.5.5 0 0 1-.016-.999l.506-.017c.018-.002.035.006.052.007"
-            "A3.503 3.503 0 0 1 20.5 17c1.93 0 3.5 1.57 3.5 3.5zm-1 0c0-1.378-1.122-2.5-2.5-2.5"
-            "S18 19.122 18 20.5s1.122 2.5 2.5 2.5 2.5-1.122 2.5-2.5z"
-        ),
-    },
-    {
-        "label": "pytest",
-        "sub": "Testing",
-        "dark_color": "#0A9EDC",
-        "light_color": "#0A7DB0",
-        "d": (
-            "M2.6152 0v.8867h3.8399V0zm5.0215 0v.8867h3.8418V0zm4.957 0v.8867h3.8418V0zm4.9356 0v.8867h3.8418V0z"
-            "M2.4473 1.8945a.935.935 0 0 0-.9356.9356c0 .517.4185.9375.9356.9375h19.1054c.5171 0 .9356-.4204.9356-.9375"
-            "a.935.935 0 0 0-.9356-.9356zm.168 2.8477V24H6.455V4.7422zm5.0214 0V20.543h3.8418V4.7422z"
-            "m4.957 0V15.291h3.8497V4.7422zm4.9356 0v6.4941h3.8418V4.7422z"
-        ),
-    },
+# Inline clickable repo chips beneath Selected Work (verified counts pulled live).
+CHIP_REPOS: list[tuple[str, str]] = [
+    ("dagucloud/dagu", "dagu"),
+    ("pranshuparmar/witr", "witr"),
+    ("tailscale/tailcat", "tailcat"),
+    ("klauspost/pgzip", "pgzip"),
+    ("klauspost/compress", "compress"),
+    ("valyala/fasthttp", "fasthttp"),
+    ("huggingface/speech-to-speech", "speech-to-speech"),
+    ("k8sgpt-ai/k8sgpt", "k8sgpt"),
 ]
 
-# Crisp 24x24 Lucide-style stroke icons for section headings (pure vector, zero emoji).
-SECTION_ICONS: dict[str, str] = {
-    "terminal": '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
-    "cube": (
-        '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8'
-        'a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>'
-        '<polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>'
-    ),
-    "git-merge": (
-        '<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/>'
-        '<path d="M6 21V9a9 9 0 0 0 9 9"/>'
-    ),
-    "layers": (
-        '<polygon points="12 2 2 7 12 12 22 7 12 2"/>'
-        '<polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>'
-    ),
-    "wrench": (
-        '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77'
-        'a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91'
-        'a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>'
-    ),
-    "mail": (
-        '<rect x="2" y="4" width="20" height="16" rx="2"/>'
-        '<path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'
-    ),
-}
-
-PALETTES = {
-    "dark": {
-        "bg0": "#090D14",
-        "bg1": "#0D131D",
-        "surface": "#101722",
-        "surface2": "#141D2B",
-        "border": "#1E293B",
-        "border_hi": "#2E3E56",
-        "ink": "#EDF2F7",
-        "ink2": "#B4C2D4",
-        "muted": "#7C8DA3",
-        "faint": "#5A6B82",
-        "accent": "#34D399",
-        "accent_soft": "#34D399",
-        "accent2": "#38BDF8",
-        "accent3": "#A78BFA",
-        "accent4": "#F59E0B",
-        "grid_op": "0.032",
-        "grid_col": "#94A3B8",
-        "halo_op": "0.13",
-        "track": "#17202E",
-        "pill_bg": "#0F2922",
-        "pill_border": "#1C5A48",
-    },
+# Quiet GitHub-native inks + one disciplined systems accent (Deep Veridian / Luminous Jade).
+THEMES = {
     "light": {
-        "bg0": "#FFFFFF",
-        "bg1": "#F8FAFC",
-        "surface": "#FFFFFF",
-        "surface2": "#F1F5F9",
-        "border": "#E2E8F0",
-        "border_hi": "#CBD5E1",
-        "ink": "#0F172A",
-        "ink2": "#334155",
-        "muted": "#475569",
-        "faint": "#64748B",
-        "accent": "#059669",
-        "accent_soft": "#047857",
-        "accent2": "#0284C7",
-        "accent3": "#7C3AED",
-        "accent4": "#D97706",
-        "grid_op": "0.35",
-        "grid_col": "#E2E8F0",
-        "halo_op": "0.08",
-        "track": "#E2E8F0",
-        "pill_bg": "#ECFDF5",
-        "pill_border": "#A7F3D0",
+        "bg": "#ffffff",
+        "ink": "#1b1f24",
+        "sub": "#4b5563",
+        "muted": "#6e7781",
+        "faint": "#8b949e",
+        "line": "#d8dee4",
+        "track": "#eaeef2",
+        "wash": "#f3f7f6",
+        "accent": "#0b7a68",
+        "accent_soft": "#169c84",
+    },
+    "dark": {
+        "bg": "#0d1117",
+        "ink": "#f0f6fc",
+        "sub": "#a6b1bd",
+        "muted": "#7d8590",
+        "faint": "#5c6672",
+        "line": "#2a313a",
+        "track": "#1b222c",
+        "wash": "#111b1e",
+        "accent": "#4ad6b8",
+        "accent_soft": "#2da58f",
     },
 }
 
-MONO = "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
-SANS = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Helvetica, Arial, sans-serif"
+PAINTS = ("bg", "ink", "sub", "muted", "faint", "line", "track", "wash", "accent", "accent_soft")
+ADAPTIVE = {k: f"url(#p-{k})" for k in PAINTS}
+ADAPTIVE["adaptive"] = True
+MODES = {"light": THEMES["light"], "dark": THEMES["dark"], "narrow": ADAPTIVE}
 
+SERIF_FALLBACK = "Georgia, 'Times New Roman', serif"
+MONO_FALLBACK = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
 
-def api(path: str) -> dict:
-    token = os.environ.get("GH_TOKEN", "")
-    req = urllib.request.Request(
-        API + path,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "User-Agent": "cjstate-profile-render",
-            **({"Authorization": f"Bearer {token}"} if token else {}),
-        },
-    )
-    with urllib.request.urlopen(req, timeout=30) as res:
-        return json.loads(res.read())
+# Load pre-baked pure-vector glyph outlines (Old Standard TT + IBM Plex Mono).
+GLYPHS: dict = json.loads((HERE / "glyphs.json").read_text(encoding="utf-8"))
 
-
-def graphql(query: str, variables: dict | None = None) -> dict:
-    token = os.environ.get("GH_TOKEN", "")
-    payload = {"query": query}
-    if variables:
-        payload["variables"] = variables
-    req = urllib.request.Request(
-        API + "/graphql",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-            "User-Agent": "cjstate-profile-render",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=30) as res:
-        data = json.loads(res.read())
-    if data.get("errors"):
-        raise SystemExit(f"GraphQL error: {data['errors']}")
-    return data["data"]
+# ---------- helpers ----------
 
 
 def esc(text: object) -> str:
@@ -461,6 +215,13 @@ def esc(text: object) -> str:
     )
 
 
+def r1(n: float) -> str:
+    s = f"{n:.1f}"
+    if s.endswith(".0"):
+        return s[:-2]
+    return "0" if s == "-0" else s
+
+
 def fmt_stars(n: int) -> str:
     if n >= 1000:
         v = n / 1000.0
@@ -468,31 +229,224 @@ def fmt_stars(n: int) -> str:
     return str(n)
 
 
-def verify_curated() -> None:
-    """Fail CI if any PR cited as merged in README.md is not merged."""
-    problems: list[str] = []
-    for repo, number in CURATED_PRS:
+def measure_text(text: str, size: float, font: str = "mono", spacing: float = 0.0) -> float:
+    table = GLYPHS.get(font, {}).get("glyphs", {})
+    upm = GLYPHS.get(font, {}).get("upm", 1000)
+    total = 0.0
+    for ch in text:
+        entry = table.get(ch)
+        adv = entry[0] if entry else (600.0 if font.startswith("mono") else 520.0)
+        total += (adv / upm) * size + spacing
+    return max(0.0, total - (spacing if text else 0.0))
+
+
+def set_text(
+    x: float,
+    y: float,
+    text: str,
+    *,
+    size: float,
+    font: str = "serif",
+    fill: str,
+    anchor: str = "start",
+    spacing: float = 0.0,
+    opacity: float | None = None,
+) -> str:
+    """Render text as pure SVG vector paths from glyphs.json; fall back to <text> if missing."""
+    spec = GLYPHS.get(font)
+    if not spec:
+        return _sys_text(x, y, text, size=size, font=font, fill=fill, anchor=anchor, spacing=spacing, opacity=opacity)
+    table = spec["glyphs"]
+    if any(ch not in table for ch in text):
+        return _sys_text(x, y, text, size=size, font=font, fill=fill, anchor=anchor, spacing=spacing, opacity=opacity)
+
+    upm = spec["upm"]
+    width = measure_text(text, size, font, spacing)
+    pen = x - width if anchor == "end" else (x - width / 2 if anchor == "middle" else x)
+    scale = size / upm
+    parts: list[str] = []
+    for ch in text:
+        adv, d = table[ch]
+        if d:
+            parts.append(f'<path transform="translate({r1(pen)} {r1(y)}) scale({scale:.4f})" d="{d}"/>')
+        pen += adv * scale + spacing
+    op_attr = f' opacity="{opacity}"' if opacity is not None else ""
+    return f'<g fill="{fill}"{op_attr}>{"".join(parts)}</g>'
+
+
+def _sys_text(
+    x: float,
+    y: float,
+    text: str,
+    *,
+    size: float,
+    font: str,
+    fill: str,
+    anchor: str,
+    spacing: float,
+    opacity: float | None,
+) -> str:
+    fam = MONO_FALLBACK if font.startswith("mono") else SERIF_FALLBACK
+    wt = ' font-weight="600"' if font.endswith("bold") else ""
+    it = ' font-style="italic"' if font.endswith("italic") else ""
+    ls = f' letter-spacing="{r1(spacing)}"' if spacing else ""
+    an = f' text-anchor="{anchor}"' if anchor != "start" else ""
+    op = f' opacity="{opacity}"' if opacity is not None else ""
+    return f'<text x="{r1(x)}" y="{r1(y)}" font-family="{fam}" font-size="{r1(size)}" fill="{fill}"{wt}{it}{ls}{an}{op}>{esc(text)}</text>'
+
+
+def wrap_mono_serif(text: str, size: float, font: str, max_w: float, max_lines: int = 2) -> list[str]:
+    words = text.split()
+    lines: list[str] = []
+    cur = ""
+    for w in words:
+        cand = w if not cur else f"{cur} {w}"
+        if measure_text(cand, size, font) <= max_w or not cur:
+            cur = cand
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    if len(lines) <= max_lines:
+        return lines
+    kept = lines[: max_lines - 1]
+    tail = " ".join(lines[max_lines - 1 :])
+    while tail and measure_text(tail + "…", size, font) > max_w:
+        tail = tail[:-1].rstrip()
+    kept.append(tail + "…")
+    return kept
+
+
+def adaptive_defs() -> str:
+    light_rules = "".join(f".s-{k}{{stop-color:{THEMES['light'][k]}}}" for k in PAINTS)
+    dark_rules = "".join(f".s-{k}{{stop-color:{THEMES['dark'][k]}}}" for k in PAINTS)
+    grads = "".join(
+        f'<linearGradient id="p-{k}" gradientUnits="userSpaceOnUse" x1="0" x2="1"><stop class="s-{k}"/></linearGradient>'
+        for k in PAINTS
+    )
+    return (
+        f"<defs>{grads}</defs>"
+        f"<style>{light_rules}.dn{{display:inline}}.dk{{display:none}}"
+        f"@media (prefers-color-scheme:dark){{{dark_rules}.dn{{display:none}}.dk{{display:inline}}}}</style>"
+    )
+
+
+def stop_color(t: dict, key: str, offset: str, opacity: float = 1.0) -> str:
+    if t.get("adaptive"):
+        return f'<stop offset="{offset}" class="s-{key}" stop-opacity="{opacity}"/>'
+    return f'<stop offset="{offset}" stop-color="{t[key]}" stop-opacity="{opacity}"/>'
+
+
+def svg_wrap(t: dict, w: int, h: int, title: str, body: str) -> str:
+    is_ad = bool(t.get("adaptive"))
+    prefix = f'{adaptive_defs()}<rect width="{w}" height="{h}" fill="{t["bg"]}"/>' if is_ad else ""
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" '
+        f'role="img" aria-label="{esc(title)}"><title>{esc(title)}</title>{prefix}{body}</svg>\n'
+    )
+
+
+def hairline(t: dict, x: float, y: float, w: float, opacity: float = 1.0) -> str:
+    op = f' opacity="{opacity}"' if opacity != 1.0 else ""
+    return f'<rect x="{r1(x)}" y="{r1(y)}" width="{r1(w)}" height="1" fill="{t["line"]}"{op}/>'
+
+
+def star_icon(t: dict, x: float, y: float, size: float) -> str:
+    # Octicon star outline (MIT), crisp on 16x16 grid.
+    d = (
+        "M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97"
+        ".719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194"
+        "L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"
+    )
+    sc = size / 16.0
+    return f'<path transform="translate({r1(x)} {r1(y)}) scale({sc:.3f})" fill="{t["accent"]}" d="{d}"/>'
+
+
+# ---------- GitHub API ----------
+
+
+def _request_json(req: urllib.request.Request, retries: int = 3) -> dict:
+    import time
+
+    last_err: Exception | None = None
+    for attempt in range(retries):
         try:
-            pr = api(f"/repos/{repo}/pulls/{number}")
-        except urllib.error.HTTPError as exc:
-            problems.append(f"{repo}#{number}: HTTP {exc.code}")
-            continue
-        if not pr.get("merged_at"):
-            problems.append(f"{repo}#{number}: state={pr.get('state')} merged_at=None")
+            with urllib.request.urlopen(req, timeout=30) as res:
+                return json.loads(res.read())
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_err = exc
+            if isinstance(exc, urllib.error.HTTPError) and 400 <= exc.code < 500:
+                raise
+            if attempt + 1 < retries:
+                time.sleep(0.8 * (attempt + 1))
+    assert last_err is not None
+    raise last_err
+
+
+def api(path: str) -> dict:
+    token = os.environ.get("GH_TOKEN", "")
+    req = urllib.request.Request(
+        API + path,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "cjstate-profile-render",
+            **({"Authorization": f"Bearer {token}"} if token else {}),
+        },
+    )
+    return _request_json(req)
+
+
+def graphql(query: str, variables: dict | None = None) -> dict:
+    token = os.environ.get("GH_TOKEN", "")
+    payload: dict = {"query": query}
+    if variables:
+        payload["variables"] = variables
+    req = urllib.request.Request(
+        API + "/graphql",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "cjstate-profile-render",
+        },
+    )
+    data = _request_json(req)
+    if data.get("errors"):
+        raise SystemExit(f"GraphQL error: {data['errors']}")
+    return data["data"]
+
+
+def verify_curated() -> None:
+    """Fail CI if any PR cited as merged in README.md is not merged (1 batched GraphQL query)."""
+    fields = []
+    for i, (repo, number) in enumerate(CURATED_PRS):
+        owner, name = repo.split("/", 1)
+        fields.append(
+            f'p{i}: repository(owner:"{owner}", name:"{name}") '
+            f'{{ pullRequest(number:{number}) {{ state merged mergedAt }} }}'
+        )
+    data = graphql("query { " + " ".join(fields) + " }")
+    problems: list[str] = []
+    for i, (repo, number) in enumerate(CURATED_PRS):
+        node = (data.get(f"p{i}") or {}).get("pullRequest")
+        if not node:
+            problems.append(f"{repo}#{number}: not found")
+        elif not node.get("merged") or not node.get("mergedAt"):
+            problems.append(f"{repo}#{number}: state={node.get('state')} merged={node.get('merged')}")
     if problems:
         raise SystemExit("curated PRs failed verification:\n  " + "\n  ".join(problems))
     print(f"verified {len(CURATED_PRS)} curated PRs are merged")
 
 
-def compute_streaks(weeks: list[dict]) -> tuple[int, int, int]:
-    days = [d for w in weeks for d in w.get("contributionDays", [])]
+def compute_streaks(days: list[dict]) -> tuple[int, int, int, dict]:
     active = sum(1 for d in days if d["contributionCount"] > 0)
     cur = best = 0
+    peak = max(days, key=lambda d: d["contributionCount"])
     for d in days:
         if d["contributionCount"] > 0:
             cur += 1
-            if cur > best:
-                best = cur
+            best = max(best, cur)
         else:
             cur = 0
     cstreak = 0
@@ -503,7 +457,7 @@ def compute_streaks(weeks: list[dict]) -> tuple[int, int, int]:
             continue
         else:
             break
-    return active, cstreak, best
+    return active, cstreak, best, peak
 
 
 def collect() -> dict:
@@ -517,27 +471,29 @@ def collect() -> dict:
             total_raw = chunk.get("total_count", 0)
         items = chunk.get("items", [])
         for item in items:
-            # Fixed: extract full "owner/repo", never just repo name.
             parts = item["repository_url"].rstrip("/").split("/")
-            full = f"{parts[-2]}/{parts[-1]}"
-            repo_counts[full] += 1
+            repo_counts[f"{parts[-2]}/{parts[-1]}"] += 1
         if len(items) < 100 or page * 100 >= total_raw:
             break
 
-    self_count = repo_counts.pop(SELF_REPO, 0)
+    repo_counts.pop(SELF_REPO, None)
     external_merged = sum(repo_counts.values())
     if external_merged == 0:
         raise SystemExit("no external merged PRs returned; refusing to render zeros")
 
-    # Fetch contribution calendar + flagship repo stats in one GraphQL round-trip.
-    repo_fields = " ".join(
-        f'r{i}: repository(owner:"{o}", name:"{n}") {{ nameWithOwner stargazerCount forkCount }}'
+    # Fetch star counts for all domain-classified repos + flagship repos in one GraphQL call.
+    domain_members = sorted({m for _, members in DOMAIN_DEFS for m in members})
+    aliases_flag = " ".join(
+        f'f{i}: repository(owner:"{o}", name:"{n}") {{ nameWithOwner stargazerCount forkCount createdAt }}'
         for i, (o, n) in enumerate(FLAGSHIP_REPOS)
+    )
+    aliases_dom = " ".join(
+        f'd{i}: repository(owner:"{m.split("/")[0]}", name:"{m.split("/")[1]}") {{ nameWithOwner stargazerCount }}'
+        for i, m in enumerate(domain_members)
     )
     gql = f"""
     query($login: String!) {{
       user(login: $login) {{
-        isHireable
         contributionsCollection {{
           contributionCalendar {{
             totalContributions
@@ -550,496 +506,771 @@ def collect() -> dict:
           }}
         }}
       }}
-      {repo_fields}
+      {aliases_flag}
+      {aliases_dom}
     }}
     """
     data = graphql(gql, {"login": USER})
     cal = data["user"]["contributionsCollection"]["contributionCalendar"]
-    active_days, current_streak, longest_streak = compute_streaks(cal["weeks"])
+    all_days = [d for w in cal["weeks"] for d in w.get("contributionDays", [])]
+    active_days, current_streak, longest_streak, peak_day = compute_streaks(all_days)
 
-    flagship = {}
+    flagship: dict[str, dict] = {}
     for i, (o, n) in enumerate(FLAGSHIP_REPOS):
-        r = data.get(f"r{i}")
+        r = data.get(f"f{i}")
         if r:
             flagship[f"{o}/{n}"] = {
                 "stars": r["stargazerCount"],
                 "forks": r["forkCount"],
+                "created": r["createdAt"][:10],
             }
 
-    # Build domain breakdown purely from verified repo_counts.
+    stars_map: dict[str, int] = {}
+    for i, m in enumerate(domain_members):
+        r = data.get(f"d{i}")
+        if r:
+            stars_map[m] = r["stargazerCount"]
+
+    # Build domain breakdown sorted by live star weight for displayed examples.
     assigned: set[str] = set()
     domains: list[tuple[str, int, list[str]]] = []
-    for label, members in DOMAIN_RULES:
-        hits = [(m, repo_counts[m]) for m in members if repo_counts.get(m, 0) > 0]
-        for m, _ in hits:
+    for label, members in DOMAIN_DEFS:
+        hits = [(m, repo_counts[m], stars_map.get(m, 0)) for m in members if repo_counts.get(m, 0) > 0]
+        for m, _, _ in hits:
             assigned.add(m)
-        total = sum(c for _, c in hits)
-        examples = [m.split("/", 1)[1] for m, _ in sorted(hits, key=lambda x: -x[1])[:4]]
-        domains.append((label, total, examples))
+        total = sum(c for _, c, _ in hits)
+        # Only surface recognizable repos (>= 1k stars) in the example strip.
+        rep = [m.split("/", 1)[1] for m, _, s in sorted(hits, key=lambda x: (-x[2], -x[1])) if s >= 1000]
+        if not rep:
+            rep = [m.split("/", 1)[1] for m, _, s in sorted(hits, key=lambda x: (-x[2], -x[1]))[:3]]
+        domains.append((label, total, rep[:4]))
 
     other_repos = [r for r in repo_counts if r not in assigned]
     other_total = sum(repo_counts[r] for r in other_repos)
     if other_total > 0:
-        domains.append((f"Long-tail OSS ({len(other_repos)} repos)", other_total, ["svelte", "nvm", "afero"]))
+        domains.append((f"Other OSS ({len(other_repos)} repos)", other_total, ["svelte", "expo", "nvm"]))
 
-    # Top upstream repo badges (highest PR count among recognizable infra/OSS repos).
-    spotlight_keys = [
-        ("dagucloud/dagu", "dagu"),
-        ("klauspost/pgzip", "pgzip"),
-        ("tailscale/tailcat", "tailcat"),
-        ("klauspost/compress", "compress"),
-        ("valyala/fasthttp", "fasthttp"),
-        ("huggingface/speech-to-speech", "speech-to-speech"),
-        ("k8sgpt-ai/k8sgpt", "k8sgpt"),
-        ("nats-io/nats.go", "nats.go"),
-        ("prometheus/prometheus", "prometheus"),
-        ("cybozu-go/moco", "moco"),
-    ]
-    spotlight = [
-        (short, repo_counts[full]) for full, short in spotlight_keys if repo_counts.get(full, 0) > 0
+    # Slice calendar starting from the first active day (no empty 9-month void).
+    first_idx = next((i for i, d in enumerate(all_days) if d["contributionCount"] > 0), 0)
+    # Give a 7-day calm lead-in before the first commit when possible.
+    lead_idx = max(0, first_idx - 7)
+    active_window = all_days[lead_idx:]
+
+    chips = [
+        (full, short, repo_counts[full])
+        for full, short in CHIP_REPOS
+        if repo_counts.get(full, 0) > 0
     ]
 
     return {
         "external_merged": external_merged,
-        "raw_merged": total_raw,
-        "self_merged": self_count,
         "upstream_repos": len(repo_counts),
         "contributions": cal["totalContributions"],
         "active_days": active_days,
         "current_streak": current_streak,
         "longest_streak": longest_streak,
-        "is_hireable": bool(data["user"].get("isHireable")),
+        "peak_day": peak_day,
         "flagship": flagship,
         "domains": domains,
-        "spotlight": spotlight,
+        "chips": chips,
+        "days": active_window,
+        "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
     }
 
 
-def bg_grid(w: int, h: int, p: dict, step: int = 36) -> str:
-    lines = []
-    for x in range(0, w + 1, step):
-        lines.append(f'<line x1="{x}" y1="0" x2="{x}" y2="{h}"/>')
-    for y in range(0, h + 1, step):
-        lines.append(f'<line x1="0" y1="{y}" x2="{w}" y2="{y}"/>')
+# ---------- shared motion ----------
+
+SHARED_CSS = (
+    "@keyframes rise{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}"
+    ".rise{animation:rise .85s cubic-bezier(.2,.7,.2,1) both}"
+    "@keyframes pulse{0%,100%{transform:scale(1);opacity:.7}70%{transform:scale(2.8);opacity:0}}"
+    ".pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.8s ease-out infinite}"
+    "@keyframes scan{0%{transform:translateX(0);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(268px);opacity:0}}"
+    ".scan{animation:scan 6.4s cubic-bezier(.4,0,.2,1) infinite}"
+    "@keyframes scan-m{0%{transform:translateX(0);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(350px);opacity:0}}"
+    ".scan-m{animation:scan-m 6.4s cubic-bezier(.4,0,.2,1) infinite}"
+    "@keyframes drift{to{stroke-dashoffset:-8}}"
+    ".drift{animation:drift 3.2s linear infinite}"
+    "@keyframes sway{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}"
+    ".sway{animation:sway 7s ease-in-out infinite}"
+    "@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}"
+    ".draw{animation:draw 1.8s .1s cubic-bezier(.3,.5,.2,1) both}"
+    "@media (prefers-reduced-motion:reduce){.rise,.pulse,.scan,.scan-m,.drift,.sway,.draw{animation:none}}"
+)
+
+# ---------- 01. hero masthead ----------
+
+
+def oscilloscope_panel(t: dict, x: float, y: float, w: float, h: float, mobile: bool = False) -> str:
+    """Original systems-engineering motif: damped signal wave + verified byte-frame rail."""
+    # Calibrated top/bottom hairlines & tiny tick marks.
+    mid_y = y + h * 0.44
+    rail_y = y + h * 0.78
+    ticks = []
+    n_ticks = 16 if not mobile else 14
+    for i in range(n_ticks + 1):
+        tx = x + (i / n_ticks) * w
+        th = 6 if i % 4 == 0 else 3
+        ticks.append(f'<line x1="{r1(tx)}" y1="{r1(y)}" x2="{r1(tx)}" y2="{r1(y + th)}" stroke="{t["line"]}" stroke-width="1"/>')
+
+    # Smooth damped sine carrier (honoring EE '27).
+    pts = []
+    steps = 120
+    for i in range(steps + 1):
+        u = i / steps
+        px = x + u * w
+        env = math.sin(math.pi * u) ** 0.75
+        amp = h * 0.28 * env
+        py = mid_y - math.sin(u * math.pi * 6.0 - 0.5) * amp
+        pts.append((px, py))
+    wave_d = "M" + " ".join(f"{r1(px)},{r1(py)}" for px, py in pts)
+
+    # Secondary ghost harmonic.
+    pts2 = []
+    for i in range(steps + 1):
+        u = i / steps
+        px = x + u * w
+        env = math.sin(math.pi * u) ** 1.1
+        py = mid_y - math.sin(u * math.pi * 6.0 + 0.35) * (h * 0.16 * env)
+        pts2.append((px, py))
+    wave2_d = "M" + " ".join(f"{r1(px)},{r1(py)}" for px, py in pts2)
+
+    # Hash-chained frame nodes along the bottom rail.
+    labels = ["0x00", "HDR", "PAY", "CRC", "OK"]
+    nodes = []
+    for i, lbl in enumerate(labels):
+        nx = x + 12 + (i / (len(labels) - 1)) * (w - 24)
+        is_end = i == len(labels) - 1
+        col = t["accent"] if is_end else t["ink"]
+        nodes.append(
+            f'<circle cx="{r1(nx)}" cy="{r1(rail_y)}" r="{4 if is_end else 3}" fill="{t["bg"]}" stroke="{col}" stroke-width="1.4"/>'
+            + (f'<circle class="pulse" cx="{r1(nx)}" cy="{r1(rail_y)}" r="4" fill="none" stroke="{t["accent"]}" stroke-width="1"/>' if is_end else "")
+            + set_text(nx, rail_y + 18, lbl, size=8.5, font="mono_bold" if is_end else "mono", fill=t["accent"] if is_end else t["muted"], anchor="middle", spacing=0.6)
+        )
+
+    scan_cls = "scan-m" if mobile else "scan"
+    scan_line = f'<line class="{scan_cls}" x1="{r1(x + 12)}" y1="{r1(y + 10)}" x2="{r1(x + 12)}" y2="{r1(rail_y - 8)}" stroke="{t["accent"]}" stroke-width="1" stroke-dasharray="2 3" opacity="0.65"/>'
+
     return (
-        f'<g stroke="{p["grid_col"]}" stroke-opacity="{p["grid_op"]}" stroke-width="1">'
-        + "".join(lines)
+        f'<g class="rise" style="animation-delay:0.25s">'
+        + hairline(t, x, y, w, 0.9)
+        + "".join(ticks)
+        + f'<line x1="{r1(x)}" y1="{r1(mid_y)}" x2="{r1(x + w)}" y2="{r1(mid_y)}" stroke="{t["line"]}" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.85"/>'
+        + f'<path d="{wave2_d}" fill="none" stroke="{t["accent"]}" stroke-width="1" opacity="0.26"/>'
+        + f'<path class="draw" pathLength="1" stroke-dasharray="1 1.2" d="{wave_d}" fill="none" stroke="{t["accent"]}" stroke-width="1.65" stroke-linecap="round"/>'
+        + scan_line
+        + f'<line x1="{r1(x + 12)}" y1="{r1(rail_y)}" x2="{r1(x + w - 12)}" y2="{r1(rail_y)}" stroke="{t["line"]}" stroke-width="1"/>'
+        + "".join(nodes)
+        + set_text(x, y - 8, "FIG. 01 · SIGNAL & FRAME INTEGRITY", size=8.2, font="mono", fill=t["faint"], spacing=1.1)
         + "</g>"
     )
 
 
-def render_hero(stats: dict, theme: str) -> str:
-    p = PALETTES[theme]
-    w, h = 1000, 316
-    status_label = "OPEN TO ROLES" if stats["is_hireable"] else "BUILDING"
-
+def render_hero(stats: dict, t: dict, mode: str) -> str:
+    narrow = mode == "narrow"
+    wmcp_stars = fmt_stars(stats["flagship"].get("CursorTouch/Windows-MCP", {}).get("stars", 13200))
     kpis = [
-        (f'{stats["external_merged"]}', "MERGED UPSTREAM PRs", "across external OSS"),
-        (f'{stats["upstream_repos"]}', "UPSTREAM REPOS", "verified owner/repo"),
-        (f'{stats["contributions"]:,}', "CONTRIBUTIONS · 12M", f'{stats["active_days"]} active days'),
-        (f'{stats["current_streak"]}d', "CURRENT STREAK", f'best {stats["longest_streak"]}d'),
+        (f'{stats["external_merged"]}+', "MERGED PRs"),
+        (f'{stats["upstream_repos"]}', "UPSTREAM REPOS"),
+        (f'{wmcp_stars}', "MAINTAINED STARS"),
+        (f'{stats["contributions"]:,}', "CONTRIB · 12M"),
     ]
-    kpi_svg = []
-    for i, (val, label, sub) in enumerate(kpis):
-        x = 36 + i * 234
+
+    if narrow:
+        w, h = 420, 328
+        pad = 14
+        inner = w - pad * 2
+        body = [f"<style>{SHARED_CSS}</style>"]
+        body.append(set_text(pad, 24, "ENGINEERING DOSSIER · CLASS OF 2027", size=8.2, font="mono", fill=t["accent"], spacing=1.2))
+        body.append(set_text(pad, 74, "CJstate", size=48, font="serif_bold", fill=t["ink"]))
+        wm_w = measure_text("CJstate", 48, "serif_bold")
+        body.append(f'<circle cx="{r1(pad + wm_w + 5)}" cy="68" r="4" fill="{t["accent"]}"/>')
+        body.append(set_text(pad, 98, "Go backend, cloud-native & AI infrastructure.", size=14, font="serif_italic", fill=t["sub"]))
+        body.append(set_text(pad, 118, "Maintainer @ CursorTouch/Windows-MCP", size=9.8, font="mono", fill=t["muted"]))
+        body.append(oscilloscope_panel(t, pad, 156, inner, 88, mobile=True))
+        body.append(hairline(t, pad, 260, inner))
+        # 2x2 KPI strip on mobile
+        col_w = inner / 2
+        for i, (val, lbl) in enumerate(kpis):
+            cx = pad + (i % 2) * col_w
+            cy = 286 + (i // 2) * 32
+            if i % 2 == 1:
+                body.append(f'<line x1="{r1(cx - 10)}" y1="{r1(cy - 15)}" x2="{r1(cx - 10)}" y2="{r1(cy + 6)}" stroke="{t["line"]}" stroke-width="1"/>')
+            body.append(set_text(cx, cy, val, size=17, font="mono_bold", fill=t["ink"]))
+            vw = measure_text(val, 17, "mono_bold")
+            body.append(set_text(cx + vw + 7, cy - 1, lbl, size=7.8, font="mono", fill=t["muted"], spacing=0.7))
+        return svg_wrap(t, w, h, "CJstate — Go backend, cloud-native and AI infrastructure", "".join(body))
+
+    w, h = 900, 272
+    body = [f"<style>{SHARED_CSS}</style>"]
+    body.append(set_text(0, 22, "ENGINEERING DOSSIER · EE CLASS OF 2027", size=9, font="mono", fill=t["accent"], spacing=1.6))
+    body.append('<g class="rise" style="animation-delay:0.05s">')
+    body.append(set_text(-2, 92, "CJstate", size=72, font="serif_bold", fill=t["ink"]))
+    wm_w = measure_text("CJstate", 72, "serif_bold")
+    body.append(f'<circle cx="{r1(wm_w + 6)}" cy="83" r="5.5" fill="{t["accent"]}"/>')
+    body.append("</g>")
+    body.append('<g class="rise" style="animation-delay:0.12s">')
+    body.append(set_text(1, 124, "Go backend, cloud-native & AI infrastructure.", size=18.5, font="serif_italic", fill=t["sub"]))
+    body.append(set_text(1, 150, "Correctness on failure paths — short writes, torn frames, protocol edges.", size=11.2, font="mono", fill=t["muted"]))
+    body.append(set_text(1, 170, "Maintainer @ CursorTouch/Windows-MCP · github.com/CJstate", size=10.2, font="mono", fill=t["faint"]))
+    body.append("</g>")
+
+    # Right signature oscilloscope panel (frameless)
+    body.append(oscilloscope_panel(t, 608, 42, 292, 134, mobile=False))
+
+    # Bottom hairline KPI ledger (4 columns, zero boxes)
+    body.append(hairline(t, 0, 198, w))
+    col_w = w / 4
+    kpi_subs = [
+        "verified external OSS",
+        "distinct owner/repo",
+        "CursorTouch/Windows-MCP",
+        f'{stats["active_days"]} active days · {stats["current_streak"]}d streak',
+    ]
+    for i, ((val, lbl), sub) in enumerate(zip(kpis, kpi_subs)):
+        x = i * col_w
         if i > 0:
-            kpi_svg.append(
-                f'<line x1="{x - 16}" y1="236" x2="{x - 16}" y2="294" '
-                f'stroke="{p["border"]}" stroke-width="1"/>'
-            )
-        kpi_svg.append(
-            f'<text x="{x}" y="262" font-family="{MONO}" font-size="26" font-weight="700" '
-            f'fill="{p["ink"]}" letter-spacing="-0.6">{esc(val)}</text>'
-            f'<text x="{x}" y="280" font-family="{SANS}" font-size="9" font-weight="600" '
-            f'fill="{p["muted"]}" letter-spacing="1.4">{esc(label)}</text>'
-            f'<text x="{x}" y="294" font-family="{MONO}" font-size="9.5" '
-            f'fill="{p["faint"]}">{esc(sub)}</text>'
+            body.append(f'<line x1="{r1(x - 1)}" y1="212" x2="{r1(x - 1)}" y2="258" stroke="{t["line"]}" stroke-width="1"/>')
+        ox = x if i == 0 else x + 22
+        body.append(set_text(ox, 234, val, size=24, font="mono_bold", fill=t["ink"]))
+        vw = measure_text(val, 24, "mono_bold")
+        body.append(set_text(ox + vw + 10, 231, lbl, size=8.5, font="mono", fill=t["muted"], spacing=1.0))
+        body.append(set_text(ox, 253, sub, size=9.5, font="mono", fill=t["faint"]))
+    body.append(hairline(t, 0, 270, w))
+
+    return svg_wrap(t, w, h, "CJstate — Go backend, cloud-native and AI infrastructure", "".join(body))
+
+
+# ---------- section label divider ----------
+
+
+def render_label(t: dict, mode: str, num: str, title: str, subtitle: str) -> str:
+    narrow = mode == "narrow"
+    w = 420 if narrow else 900
+    pad = 14 if narrow else 0
+    h = 40 if narrow else 46
+    base_y = 26 if narrow else 30
+    num_w = measure_text(num, 13 if narrow else 14, "mono_bold")
+    title_x = pad + num_w + 10
+    title_w = measure_text(title, 19 if narrow else 22, "serif_bold")
+    sub_x = title_x + title_w + 12
+    sub_w = 0 if narrow else measure_text(subtitle, 13.5, "serif_italic")
+    rule_x = (title_x + title_w + 14) if narrow else (sub_x + sub_w + 16)
+    rule_w = max(24, w - pad - rule_x)
+
+    body = [
+        f"<style>{SHARED_CSS}</style>",
+        set_text(pad, base_y - 1, num, size=11 if narrow else 11.5, font="mono_bold", fill=t["accent"], spacing=0.8),
+        set_text(title_x, base_y, title, size=19 if narrow else 22, font="serif_bold", fill=t["ink"]),
+        "" if narrow else set_text(sub_x, base_y - 1, subtitle, size=13.5, font="serif_italic", fill=t["muted"]),
+        f'<line x1="{r1(rule_x)}" y1="{r1(base_y - 6)}" x2="{r1(w - pad)}" y2="{r1(base_y - 6)}" stroke="{t["line"]}" stroke-width="1"/>',
+        f'<circle cx="{r1(w - pad - 2)}" cy="{r1(base_y - 6)}" r="2" fill="{t["accent"]}" opacity="0.85"/>',
+    ]
+    return svg_wrap(t, w, h, f"{num} {title} — {subtitle}", "".join(body))
+
+
+# ---------- 02. selected work TOC rows ----------
+
+
+def render_work_row(
+    t: dict,
+    mode: str,
+    *,
+    numeral: str,
+    owner: str,
+    name: str,
+    metric: str,
+    show_star: bool,
+    desc: str,
+    role_top: str,
+    role_bottom: str,
+    delay: float = 0.0,
+) -> str:
+    narrow = mode == "narrow"
+    w = 420 if narrow else 900
+    pad = 14 if narrow else 0
+    left = pad + (26 if narrow else 44)
+    title_y = 28 if narrow else 30
+
+    owner_txt = f"{owner} / " if owner else ""
+    owner_sz = 13.5 if narrow else 16
+    name_sz = 19 if narrow else 22.5
+    met_sz = 12 if narrow else 13.5
+
+    owner_w = measure_text(owner_txt, owner_sz, "serif_italic") if owner_txt else 0
+    name_w = measure_text(name, name_sz, "serif_bold")
+    met_w = measure_text(metric, met_sz, "mono_bold")
+    star_pad = 18 if show_star else 0
+    met_right = w - pad - star_pad
+    leader_from = left + owner_w + name_w + 14
+    leader_to = met_right - met_w - 14
+
+    head = [
+        set_text(pad, title_y, numeral, size=14.5 if narrow else 16.5, font="serif_italic", fill=t["accent"]),
+        set_text(left, title_y, owner_txt, size=owner_sz, font="serif_italic", fill=t["muted"]) if owner_txt else "",
+        set_text(left + owner_w, title_y, name, size=name_sz, font="serif_bold", fill=t["ink"]),
+        (
+            f'<line class="drift" x1="{r1(leader_from)}" y1="{r1(title_y - 5)}" '
+            f'x2="{r1(leader_to)}" y2="{r1(title_y - 5)}" stroke="{t["muted"]}" '
+            f'stroke-width="1.3" stroke-linecap="round" stroke-dasharray="0.1 8" opacity="0.6"/>'
+            if leader_to - leader_from > 24
+            else ""
+        ),
+        set_text(met_right, title_y - 1, metric, size=met_sz, font="mono_bold", fill=t["ink"], anchor="end"),
+        star_icon(t, w - pad - 13, title_y - 13, 13) if show_star else "",
+    ]
+
+    if narrow:
+        lines = wrap_mono_serif(desc, 11, "mono", w - left - pad, max_lines=3)
+        h = 52 + len(lines) * 16 + 22
+        body = (
+            head
+            + [set_text(left, 50 + i * 16, ln, size=10.2, font="mono", fill=t["sub"]) for i, ln in enumerate(lines)]
+            + [set_text(left, 50 + len(lines) * 16 + 4, f"{role_top} · {role_bottom}", size=9.2, font="mono", fill=t["faint"])]
+            + [hairline(t, pad, h - 1, w - pad * 2, 0.55)]
         )
+        return svg_wrap(t, w, h, f"{owner}/{name}: {desc}", f"<style>{SHARED_CSS}</style><g class=\"rise\" style=\"animation-delay:{delay}s\">{''.join(body)}</g>")
 
-    # Pure-vector GitHub Octocat-style terminal mark in top-left monogram box.
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="CJstate profile hero">
-  <defs>
-    <linearGradient id="bg-{theme}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="{p["bg0"]}"/>
-      <stop offset="100%" stop-color="{p["bg1"]}"/>
-    </linearGradient>
-    <linearGradient id="accent-line-{theme}" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="{p["accent"]}"/>
-      <stop offset="55%" stop-color="{p["accent2"]}"/>
-      <stop offset="100%" stop-color="{p["accent2"]}" stop-opacity="0"/>
-    </linearGradient>
-    <radialGradient id="halo1-{theme}" cx="18%" cy="28%" r="48%">
-      <stop offset="0%" stop-color="{p["accent"]}" stop-opacity="{p["halo_op"]}"/>
-      <stop offset="100%" stop-color="{p["accent"]}" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="halo2-{theme}" cx="86%" cy="22%" r="40%">
-      <stop offset="0%" stop-color="{p["accent2"]}" stop-opacity="{p["halo_op"]}"/>
-      <stop offset="100%" stop-color="{p["accent2"]}" stop-opacity="0"/>
-    </radialGradient>
-    <clipPath id="clip-hero-{theme}">
-      <rect width="{w}" height="{h}" rx="16"/>
-    </clipPath>
-  </defs>
-
-  <g clip-path="url(#clip-hero-{theme})">
-    <rect width="{w}" height="{h}" fill="url(#bg-{theme})"/>
-    {bg_grid(w, h, p, 40)}
-    <rect width="{w}" height="{h}" fill="url(#halo1-{theme})"/>
-    <rect width="{w}" height="{h}" fill="url(#halo2-{theme})"/>
-
-    <!-- Top luminous hairline -->
-    <rect x="0" y="0" width="{w}" height="2.5" fill="url(#accent-line-{theme})"/>
-
-    <!-- Left identity block -->
-    <g transform="translate(36, 30)">
-      <rect width="38" height="38" rx="10" fill="{p["surface2"]}" stroke="{p["border_hi"]}" stroke-width="1"/>
-      <text x="19" y="24.5" text-anchor="middle" font-family="{MONO}" font-size="14" font-weight="700" fill="{p["accent"]}">CJ</text>
-      <text x="50" y="16" font-family="{MONO}" font-size="10.5" font-weight="600" fill="{p["accent_soft"]}" letter-spacing="1.8">GO · CLOUD-NATIVE · SYSTEMS</text>
-      <text x="50" y="32" font-family="{MONO}" font-size="10.5" fill="{p["faint"]}">github.com/CJstate · EE Class of 2027</text>
-    </g>
-
-    <!-- Status pill -->
-    <g transform="translate(36, 92)">
-      <rect width="142" height="24" rx="12" fill="{p["pill_bg"]}" stroke="{p["pill_border"]}" stroke-width="1"/>
-      <circle cx="15" cy="12" r="3.5" fill="{p["accent"]}">
-        <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite"/>
-      </circle>
-      <text x="27" y="15.5" font-family="{MONO}" font-size="9.5" font-weight="600" fill="{p["accent_soft"]}" letter-spacing="1.0">{status_label}</text>
-    </g>
-
-    <!-- Main display wordmark -->
-    <text x="36" y="158" font-family="{SANS}" font-size="48" font-weight="800" fill="{p["ink"]}" letter-spacing="-1.6">CJstate</text>
-    <text x="36" y="187" font-family="{SANS}" font-size="14.5" font-weight="500" fill="{p["ink2"]}">Debugging failure paths: short writes, torn frames, encoding edges.</text>
-    <text x="36" y="209" font-family="{MONO}" font-size="10.5" fill="{p["faint"]}">reproduce  &#8594;  failing test  &#8594;  minimal fix  &#8594;  green CI</text>
-
-    <!-- Right telemetry terminal card -->
-    <g transform="translate(612, 30)">
-      <rect width="352" height="178" rx="12" fill="{p["surface"]}" stroke="{p["border_hi"]}" stroke-width="1"/>
-      <rect width="352" height="30" rx="12" fill="{p["surface2"]}"/>
-      <rect y="18" width="352" height="12" fill="{p["surface2"]}"/>
-      <line x1="0" y1="30" x2="352" y2="30" stroke="{p["border"]}" stroke-width="1"/>
-      <circle cx="16" cy="15" r="4" fill="#EF4444" fill-opacity="0.85"/>
-      <circle cx="30" cy="15" r="4" fill="#F59E0B" fill-opacity="0.85"/>
-      <circle cx="44" cy="15" r="4" fill="#10B981" fill-opacity="0.85"/>
-      <text x="176" y="19" text-anchor="middle" font-family="{MONO}" font-size="10" fill="{p["muted"]}">cjstate --profile</text>
-
-      <text x="18" y="54" font-family="{MONO}" font-size="11" fill="{p["accent"]}">$</text>
-      <text x="30" y="54" font-family="{MONO}" font-size="11" fill="{p["ink"]}">whoami --verified</text>
-
-      <text x="18" y="79" font-family="{MONO}" font-size="10.5" fill="{p["faint"]}">role</text>
-      <text x="104" y="79" font-family="{MONO}" font-size="10.5" fill="{p["ink2"]}">Backend &amp; Infrastructure</text>
-
-      <text x="18" y="99" font-family="{MONO}" font-size="10.5" fill="{p["faint"]}">maintain</text>
-      <text x="104" y="99" font-family="{MONO}" font-size="10.5" fill="{p["accent2"]}">CursorTouch/Windows-MCP</text>
-
-      <text x="18" y="119" font-family="{MONO}" font-size="10.5" fill="{p["faint"]}">stack</text>
-      <text x="104" y="119" font-family="{MONO}" font-size="10.5" fill="{p["ink2"]}">Go · Python · K8s · Linux</text>
-
-      <text x="18" y="139" font-family="{MONO}" font-size="10.5" fill="{p["faint"]}">upstream</text>
-      <text x="104" y="139" font-family="{MONO}" font-size="10.5" fill="{p["ink2"]}">prometheus · nats · fasthttp</text>
-
-      <text x="18" y="160" font-family="{MONO}" font-size="10.5" fill="{p["accent"]}">status</text>
-      <text x="104" y="160" font-family="{MONO}" font-size="10.5" fill="{p["accent_soft"]}">CI verified · all green</text>
-      <rect x="257" y="150" width="7" height="12" fill="{p["accent"]}">
-        <animate attributeName="opacity" values="1;0;1" dur="1.1s" repeatCount="indefinite"/>
-      </rect>
-    </g>
-
-    <!-- Bottom KPI strip -->
-    <rect x="0" y="226" width="{w}" height="90" fill="{p["surface"]}" fill-opacity="0.72"/>
-    <line x1="0" y1="226" x2="{w}" y2="226" stroke="{p["border"]}" stroke-width="1"/>
-    {''.join(kpi_svg)}
-  </g>
-  <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="16" fill="none" stroke="{p["border_hi"]}" stroke-width="1"/>
-</svg>
-"""
+    role_w = 185
+    lines = wrap_mono_serif(desc, 10.6, "mono", w - left - role_w - 16, max_lines=2)
+    h = 92 if len(lines) == 2 else 78
+    body = (
+        head
+        + [set_text(left, 54 + i * 17, ln, size=10.6, font="mono", fill=t["sub"]) for i, ln in enumerate(lines)]
+        + [
+            set_text(w, 54, role_top, size=10.5, font="serif_italic", fill=t["accent"], anchor="end"),
+            set_text(w, 71, role_bottom, size=9.2, font="mono", fill=t["faint"], anchor="end"),
+            hairline(t, 0, h - 1, w, 0.55),
+        ]
+    )
+    return svg_wrap(t, w, h, f"{owner}/{name}: {desc}", f"<style>{SHARED_CSS}</style><g class=\"rise\" style=\"animation-delay:{delay}s\">{''.join(body)}</g>")
 
 
-def render_impact(stats: dict, theme: str) -> str:
-    p = PALETTES[theme]
-    w, h = 1000, 260
+# ---------- inline clickable chips ----------
+
+
+def render_chip(t: dict, text: str, count: str = "", *, plain: bool = False) -> str:
+    label_font = "serif_italic" if plain else "mono"
+    label_sz = 12.5 if plain else 10.0
+    lw = measure_text(text, label_sz, label_font)
+    cw = measure_text(count, 9.6, "mono_bold") + 8 if count else 0
+    pad_x = 4 if plain else 11
+    w = math.ceil(lw + cw + pad_x * 2)
+    h = 24
+    parts = []
+    if not plain:
+        parts.append(f'<rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="none" stroke="{t["line"]}"/>')
+    parts.append(set_text(pad_x, 16, text, size=label_sz, font=label_font, fill=t["muted"] if plain else t["sub"]))
+    if count:
+        parts.append(set_text(pad_x + lw + 7, 16, count, size=9.5, font="mono_bold", fill=t["accent"]))
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{esc(text)}"><title>{esc(text)}</title>{"".join(parts)}</svg>\n'
+
+
+# ---------- 03. frameless upstream domain bars ----------
+
+
+def render_impact(stats: dict, t: dict, mode: str) -> str:
+    narrow = mode == "narrow"
     domains = stats["domains"]
     total = max(1, sum(c for _, c, _ in domains))
     max_c = max(1, max(c for _, c, _ in domains))
-    colors = [p["accent"], p["accent2"], p["accent3"], p["accent4"], p["muted"]]
 
-    bars = []
-    y0 = 62
-    row_h = 28
-    bar_x = 266
-    bar_w = 340
+    CURATED_DOMAIN_EXAMPLES = {
+        "Core Go · Compression · Workflow": ["zerolog", "bbolt", "nats.go", "compress", "dagu"],
+        "Networking · HTTP · Transport": ["caddy", "headscale", "echo", "fasthttp", "tailcat"],
+        "Cloud-Native · K8s · Observability": ["prometheus", "istio", "k8sgpt", "client_golang"],
+        "AI Infra · Tooling · Security": ["cua", "nuclei", "witr", "codex-security", "Windows-MCP"],
+    }
+    if narrow:
+        w = 420
+        pad = 14
+        inner = w - pad * 2
+        row_h = 42
+        h = 28 + len(domains) * row_h + 12
+        body = [f"<style>{SHARED_CSS}</style>"]
+        body.append(set_text(pad, 16, f'{stats["external_merged"]} VERIFIED MERGED PRs · {stats["upstream_repos"]} REPOS', size=8.5, font="mono", fill=t["faint"], spacing=0.9))
+        for i, (label, count, examples) in enumerate(domains):
+            y = 34 + i * row_h
+            is_other = label.startswith("Other OSS")
+            pct = count * 100.0 / total
+            fill_w = max(4.0, (count / max_c) * inner)
+            bar_col = t["faint"] if is_other else (t["accent"] if i == 0 else t["accent_soft"])
+            body.append(set_text(pad, y + 8, label, size=10.5, font="serif_bold" if not is_other else "serif_italic", fill=t["ink"] if not is_other else t["muted"]))
+            body.append(set_text(w - pad, y + 8, f"{count} ({pct:.0f}%)", size=9.2, font="mono_bold" if not is_other else "mono", fill=t["ink"] if not is_other else t["muted"], anchor="end"))
+            body.append(f'<rect x="{pad}" y="{y + 14}" width="{inner}" height="4" rx="2" fill="{t["track"]}"/>')
+            body.append(f'<rect x="{pad}" y="{y + 14}" width="{r1(fill_w)}" height="4" rx="2" fill="{bar_col}" opacity="{0.55 if is_other else 0.9}"/>')
+            cands = CURATED_DOMAIN_EXAMPLES.get(label, examples)
+            ex = " · ".join(cands[:3])
+            body.append(set_text(pad, y + 30, ex, size=8.5, font="mono", fill=t["faint"]))
+        return svg_wrap(t, w, h, "Upstream merged PR distribution by domain", "".join(body))
+
+    w = 900
+    row_h = 34
+    h = 36 + len(domains) * row_h + 10
+    bar_x = 246
+    bar_w = 278
+    body = [f"<style>{SHARED_CSS}</style>"]
+    body.append(set_text(0, 16, "DOMAIN BREAKDOWN · REPRESENTATIVE REPOSITORIES", size=8.8, font="mono", fill=t["faint"], spacing=1.1))
+    body.append(set_text(w, 16, f'{stats["external_merged"]} PRs · {stats["upstream_repos"]} REPOS', size=9.0, font="mono_bold", fill=t["accent"], anchor="end", spacing=0.6))
+    body.append(hairline(t, 0, 26, w, 0.7))
+
     for i, (label, count, examples) in enumerate(domains):
-        y = y0 + i * row_h
-        col = colors[i % len(colors)]
-        fill_w = max(8, (count / max_c) * bar_w)
+        y = 40 + i * row_h
+        is_other = label.startswith("Other OSS")
         pct = count * 100.0 / total
-        # Keep right-side repo examples comfortably inside the 1000px card.
-        ex_list: list[str] = []
-        used = 0
-        for name in examples:
-            add = len(name) + (2 if ex_list else 0)
-            if used + add > 36 and ex_list:
+        fill_w = max(6.0, (count / max_c) * bar_w)
+        bar_col = t["faint"] if is_other else (t["accent"] if i % 2 == 0 else t["accent_soft"])
+        body.append(
+            set_text(
+                0,
+                y + 14,
+                label,
+                size=13.5,
+                font="serif_italic" if is_other else "serif",
+                fill=t["muted"] if is_other else t["ink"],
+            )
+        )
+        body.append(f'<rect x="{bar_x}" y="{y + 7}" width="{bar_w}" height="6" rx="3" fill="{t["track"]}"/>')
+        body.append(f'<rect x="{bar_x}" y="{y + 7}" width="{r1(fill_w)}" height="6" rx="3" fill="{bar_col}" opacity="{0.5 if is_other else 0.92}"/>')
+        body.append(set_text(bar_x + bar_w + 32, y + 14, f"{count}", size=11, font="mono_bold", fill=t["muted"] if is_other else t["ink"], anchor="end"))
+        body.append(set_text(bar_x + bar_w + 76, y + 14, f"{pct:4.1f}%", size=9.5, font="mono", fill=t["faint"], anchor="end"))
+        candidates = CURATED_DOMAIN_EXAMPLES.get(label, examples)
+        max_ex_w = w - (bar_x + bar_w + 96)
+        chosen: list[str] = []
+        for cand in candidates:
+            trial = " · ".join(chosen + [cand])
+            if chosen and measure_text(trial, 9.5, "mono") > max_ex_w:
                 break
-            ex_list.append(name)
-            used += add
-        ex_str = ", ".join(ex_list)
-        bars.append(
-            f'<text x="32" y="{y + 13}" font-family="{SANS}" font-size="11.5" font-weight="600" fill="{p["ink2"]}">{esc(label)}</text>'
-            f'<rect x="{bar_x}" y="{y + 3}" width="{bar_w}" height="12" rx="6" fill="{p["track"]}"/>'
-            f'<rect x="{bar_x}" y="{y + 3}" width="{fill_w:.1f}" height="12" rx="6" fill="{col}" fill-opacity="0.92"/>'
-            f'<text x="{bar_x + bar_w + 16}" y="{y + 13}" font-family="{MONO}" font-size="11" font-weight="700" fill="{p["ink"]}">{count:2d}</text>'
-            f'<text x="{bar_x + bar_w + 46}" y="{y + 13}" font-family="{MONO}" font-size="9.5" fill="{p["faint"]}">{pct:4.1f}%</text>'
-            f'<text x="{bar_x + bar_w + 96}" y="{y + 13}" font-family="{MONO}" font-size="9.5" fill="{p["muted"]}">{esc(ex_str)}</text>'
+            chosen.append(cand)
+        ex = " · ".join(chosen)
+        body.append(set_text(bar_x + bar_w + 96, y + 14, ex, size=9.5, font="mono", fill=t["faint"] if is_other else t["sub"]))
+        if i < len(domains) - 1:
+            body.append(hairline(t, 0, y + 29, w, 0.35))
+
+    return svg_wrap(t, w, h, "Upstream merged PR distribution by engineering domain", "".join(body))
+
+
+# ---------- 04. flowing topographic contribution wave ----------
+
+
+def catmull_rom(pts: list[tuple[float, float]]) -> str:
+    d = f"M{r1(pts[0][0])} {r1(pts[0][1])}"
+    for i in range(len(pts) - 1):
+        p0 = pts[max(0, i - 1)]
+        p1 = pts[i]
+        p2 = pts[i + 1]
+        p3 = pts[min(len(pts) - 1, i + 2)]
+        c1x = p1[0] + (p2[0] - p0[0]) / 6.0
+        c1y = p1[1] + (p2[1] - p0[1]) / 6.0
+        c2x = p2[0] - (p3[0] - p1[0]) / 6.0
+        c2y = p2[1] - (p3[1] - p1[1]) / 6.0
+        d += f"C{r1(c1x)} {r1(c1y)} {r1(c2x)} {r1(c2y)} {r1(p2[0])} {r1(p2[1])}"
+    return d
+
+
+def render_year(stats: dict, t: dict, mode: str) -> str:
+    narrow = mode == "narrow"
+    w = 420 if narrow else 900
+    pad = 14 if narrow else 0
+    days = stats["days"]
+    n = len(days)
+    counts = [d["contributionCount"] for d in days]
+    dates = [d["date"] for d in days]
+    base = 176 if narrow else 188
+    chart_h = 84 if narrow else 108
+    width = w - pad * 2 - 8
+
+    def x_at(i: int) -> float:
+        return pad + (i / max(1, n - 1)) * width
+
+    def smooth(reach: int) -> list[float]:
+        out = []
+        for i in range(n):
+            lo, hi = max(0, i - reach), min(n - 1, i + reach)
+            out.append(sum(counts[lo : hi + 1]) / (hi - lo + 1))
+        return out
+
+    top = max(max(smooth(3)), 1.0)
+
+    def curve(reach: int, scale: float, phase: float) -> tuple[str, list[tuple[float, float]]]:
+        vals = smooth(reach)
+        pts: list[tuple[float, float]] = []
+        step = 3
+        idxs = list(range(0, n - 1, step)) + [n - 1]
+        for i in idxs:
+            vy = base - math.sqrt(min(vals[i] / top, 1.0)) * chart_h * scale - 1.1 * math.sin(i / 3.4 + phase) - 2.0
+            pts.append((x_at(i), vy))
+        return catmull_rom(pts), pts
+
+    main_d, main_pts = curve(3, 1.0, 0.0)
+    mid_d, _ = curve(5, 0.66, 1.1)
+    low_d, _ = curve(7, 0.34, 2.2)
+
+    # Compute real curve y lookup for milestone pins
+    vals3 = smooth(3)
+
+    def y_at(i: int) -> float:
+        return base - math.sqrt(min(vals3[i] / top, 1.0)) * chart_h - 1.1 * math.sin(i / 3.4) - 2.0
+
+    # Month ticks
+    months = []
+    for i, ds in enumerate(dates):
+        dt = datetime.strptime(ds, "%Y-%m-%d")
+        if dt.day == 1 or i == 0:
+            months.append((x_at(i), dt.strftime("%b")))
+    if len(months) > 1 and months[1][0] - months[0][0] < (46 if narrow else 54):
+        months.pop(0)
+    m_gap = 2 if narrow else 1
+
+    # Milestone markers computed strictly from real API dates!
+    milestones_raw = []
+    for repo_key, label in (("CJstate/Veritas-Harness", "Veritas-Harness"), ("CJstate/EvalGuard", "EvalGuard")):
+        created = stats["flagship"].get(repo_key, {}).get("created")
+        if created and created in dates:
+            milestones_raw.append((dates.index(created), label))
+    peak = stats["peak_day"]
+    if peak["date"] in dates:
+        milestones_raw.append((dates.index(peak["date"]), f'peak {peak["contributionCount"]}/d'))
+
+    # Place milestone labels strictly above the wave crest across the label's span.
+    milestones_raw.sort(key=lambda item: item[0])
+    m_svg = []
+    placed: list[tuple[float, float, float, float]] = []
+    lbl_sz = 8.2 if narrow else 9.0
+    for idx, label in milestones_raw:
+        mx = x_at(idx)
+        my = y_at(idx)
+        lw = measure_text(label, lbl_sz, "mono")
+        on_left = mx > w - pad - lw - 26
+        tx = mx - (10 if label.startswith("peak") else 6) if on_left else mx + 6
+        x0 = tx - lw if on_left else tx
+        x1 = tx if on_left else tx + lw
+        i0 = max(0, min(n - 1, int(((x0 - pad) / max(1.0, width)) * (n - 1))))
+        i1 = max(i0, min(n - 1, int(((x1 - pad) / max(1.0, width)) * (n - 1))))
+        local_crest = min(y_at(k) for k in range(i0, i1 + 1))
+        ty = max(56 if narrow else 60, min(my, local_crest) - (11 if label.startswith("peak") else 14))
+        for px0, px1, py, _ in placed:
+            if abs(py - ty) < 14 and not (x1 + 8 < px0 or x0 - 8 > px1):
+                ty -= 15
+        placed.append((x0, x1, ty, mx))
+        m_svg.append(
+            f'<line x1="{r1(mx)}" y1="{r1(my - 4)}" x2="{r1(mx)}" y2="{r1(ty - 3)}" stroke="{t["muted"]}" stroke-width="0.9" stroke-dasharray="1 3" opacity="0.75"/>'
+            f'<circle cx="{r1(mx)}" cy="{r1(my)}" r="2.6" fill="{t["bg"]}" stroke="{t["accent"]}" stroke-width="1.4"/>'
+            + set_text(tx, ty, label, size=lbl_sz, font="mono", fill=t["sub"], anchor="end" if on_left else "start")
         )
 
-    # Bottom spotlight pills with live merged PR counts
-    pills = []
-    px = 32
-    py = 216
-    for short, cnt in stats["spotlight"]:
-        label = f"{short}  {cnt}"
-        pw = int(len(label) * 6.5 + 22)
-        if px + pw > w - 28:
-            break
-        pills.append(
-            f'<rect x="{px}" y="{py}" width="{pw}" height="24" rx="6" fill="{p["surface2"]}" stroke="{p["border"]}" stroke-width="1"/>'
-            f'<text x="{px + 10}" y="{py + 15.5}" font-family="{MONO}" font-size="10" fill="{p["ink2"]}">{esc(short)}</text>'
-            f'<text x="{px + pw - 10}" y="{py + 15.5}" text-anchor="end" font-family="{MONO}" font-size="10" font-weight="700" fill="{p["accent_soft"]}">{cnt}</text>'
-        )
-        px += pw + 8
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Upstream merged PR breakdown by engineering domain">
-  <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="14" fill="{p["bg0"]}" stroke="{p["border"]}" stroke-width="1"/>
-  <text x="32" y="34" font-family="{SANS}" font-size="13.5" font-weight="700" fill="{p["ink"]}">Upstream Merged PR Distribution</text>
-  <text x="{w - 32}" y="34" text-anchor="end" font-family="{MONO}" font-size="10.5" fill="{p["faint"]}">LIVE FROM GITHUB API · {stats["external_merged"]} PRs / {stats["upstream_repos"]} REPOS</text>
-  <line x1="32" y1="46" x2="{w - 32}" y2="46" stroke="{p["border"]}" stroke-width="1"/>
-  {''.join(bars)}
-  <line x1="32" y1="205" x2="{w - 32}" y2="205" stroke="{p["border"]}" stroke-width="1"/>
-  {''.join(pills)}
-</svg>
-"""
-
-
-def render_project_card(
-    *,
-    theme: str,
-    title: str,
-    owner: str,
-    role: str,
-    desc1: str,
-    desc2: str,
-    accent_key: str,
-    tags: list[str],
-    meta_right: str,
-    icon_path: str,
-) -> str:
-    p = PALETTES[theme]
-    w, h = 320, 178
-    accent = p[accent_key]
-
-    tag_svg = []
-    tx = 20
-    for tg in tags:
-        tw = int(len(tg) * 6.0 + 16)
-        tag_svg.append(
-            f'<rect x="{tx}" y="136" width="{tw}" height="22" rx="6" fill="{p["surface2"]}" stroke="{p["border"]}" stroke-width="1"/>'
-            f'<text x="{tx + tw / 2:.1f}" y="150.5" text-anchor="middle" font-family="{MONO}" font-size="9.5" fill="{p["ink2"]}">{esc(tg)}</text>'
-        )
-        tx += tw + 6
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{esc(owner)}/{esc(title)}">
-  <defs>
-    <linearGradient id="top-{title}-{theme}" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="{accent}"/>
-      <stop offset="100%" stop-color="{accent}" stop-opacity="0.15"/>
-    </linearGradient>
-    <clipPath id="clip-{title}-{theme}">
-      <rect width="{w}" height="{h}" rx="12"/>
-    </clipPath>
-  </defs>
-  <g clip-path="url(#clip-{title}-{theme})">
-    <rect width="{w}" height="{h}" fill="{p["surface"]}"/>
-    <rect x="0" y="0" width="{w}" height="3" fill="url(#top-{title}-{theme})"/>
-    <!-- Icon chip -->
-    <rect x="20" y="20" width="32" height="32" rx="8" fill="{p["surface2"]}" stroke="{p["border_hi"]}" stroke-width="1"/>
-    <g transform="translate(27, 27) scale(0.75)" fill="none" stroke="{accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{icon_path}</g>
-    <!-- Role badge -->
-    <rect x="218" y="24" width="82" height="20" rx="10" fill="{p["surface2"]}" stroke="{p["border"]}" stroke-width="1"/>
-    <text x="259" y="37" text-anchor="middle" font-family="{MONO}" font-size="8.5" font-weight="700" fill="{accent}" letter-spacing="0.6">{esc(role)}</text>
-    <!-- Title -->
-    <text x="20" y="75" font-family="{MONO}" font-size="10" fill="{p["faint"]}">{esc(owner)} /</text>
-    <text x="20" y="96" font-family="{SANS}" font-size="17" font-weight="700" fill="{p["ink"]}">{esc(title)}</text>
-    <!-- Description -->
-    <text x="20" y="116" font-family="{SANS}" font-size="11" fill="{p["muted"]}">{esc(desc1)}</text>
-    <text x="20" y="130" font-family="{SANS}" font-size="11" fill="{p["muted"]}">{esc(desc2)}</text>
-    <!-- Tags -->
-    {''.join(tag_svg)}
-    <!-- Meta right -->
-    <text x="{w - 20}" y="150.5" text-anchor="end" font-family="{MONO}" font-size="9.5" font-weight="600" fill="{p["faint"]}">{esc(meta_right)}</text>
-  </g>
-  <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="12" fill="none" stroke="{p["border_hi"]}" stroke-width="1"/>
-</svg>
-"""
+    end_x, end_y = main_pts[-1]
+    h = base + 36
+    subline = f'{stats["contributions"]:,} contributions · {stats["active_days"]} active days · {stats["current_streak"]}d streak (best {stats["longest_streak"]}d)'
+    body = [
+        f"<style>{SHARED_CSS}</style>",
+        f'<defs><linearGradient id="wave-{mode}" x1="0" y1="0" x2="0" y2="1">'
+        f'{stop_color(t, "accent", "0%", 0.24)}{stop_color(t, "accent", "100%", 0.01)}'
+        f"</linearGradient></defs>",
+        set_text(pad, 22, f'{stats["contributions"]:,} contributions in the past year.', size=15 if narrow else 17, font="serif_italic", fill=t["ink"]),
+        set_text(pad, 40, subline if not narrow else f'{stats["active_days"]} active days · {stats["current_streak"]}d streak · best {stats["longest_streak"]}d', size=9.0 if narrow else 9.8, font="mono", fill=t["muted"]),
+        f'<path d="{main_d}L{r1(pad + width)} {base + 4}L{pad} {base + 4}Z" fill="url(#wave-{mode})"/>',
+        f'<path class="sway" style="animation-delay:-1.5s" d="{low_d}" fill="none" stroke="{t["accent"]}" stroke-width="0.9" opacity="0.28"/>',
+        f'<path class="sway" d="{mid_d}" fill="none" stroke="{t["accent"]}" stroke-width="1.1" opacity="0.48"/>',
+        f'<path class="draw" pathLength="1" stroke-dasharray="1 1.2" d="{main_d}" fill="none" stroke="{t["accent"]}" stroke-width="1.7" stroke-linecap="round"/>',
+        hairline(t, pad, base + 4, width + 4, 0.7),
+        "".join(m_svg),
+        f'<circle class="pulse" cx="{r1(end_x)}" cy="{r1(end_y)}" r="3.2" fill="none" stroke="{t["accent"]}" stroke-width="1.2"/>',
+        f'<circle cx="{r1(end_x)}" cy="{r1(end_y)}" r="3.2" fill="{t["accent"]}"/>',
+        "".join(
+            set_text(mx, base + 24, name, size=9.2, font="serif_italic", fill=t["muted"])
+            for i, (mx, name) in enumerate(months)
+            if i % m_gap == 0 and mx < w - pad - 24
+        ),
+    ]
+    return svg_wrap(t, w, h, f'{stats["contributions"]:,} contributions in the past year', "".join(body))
 
 
-def render_stack(theme: str) -> str:
-    p = PALETTES[theme]
-    w, h = 1000, 120
-    n = len(STACK_ITEMS)
-    gap = 12
-    pad = 16
-    tile_w = (w - 2 * pad - (n - 1) * gap) / n
-    tile_h = 88
-
-    tiles = []
-    for i, item in enumerate(STACK_ITEMS):
-        tx = pad + i * (tile_w + gap)
-        ty = 16
-        cx = tx + tile_w / 2
-        color = item["dark_color"] if theme == "dark" else item["light_color"]
-        icon_size = 34
-        scale = icon_size / 24.0
-        ix = cx - icon_size / 2
-        iy = ty + (18 if item["label"] == "Go" else 14)
-        tiles.append(
-            f'<g>'
-            f'<rect x="{tx:.1f}" y="{ty}" width="{tile_w:.1f}" height="{tile_h}" rx="12" '
-            f'fill="{p["surface"]}" stroke="{p["border"]}" stroke-width="1"/>'
-            f'<g transform="translate({ix:.1f} {iy:.1f}) scale({scale:.4f})">'
-            f'<path d="{item["d"]}" fill="{color}"/>'
-            f'</g>'
-            f'<text x="{cx:.1f}" y="{ty + 65}" text-anchor="middle" font-family="{SANS}" '
-            f'font-size="11" font-weight="700" fill="{p["ink"]}">{esc(item["label"])}</text>'
-            f'<text x="{cx:.1f}" y="{ty + 79}" text-anchor="middle" font-family="{MONO}" '
-            f'font-size="8.5" fill="{p["faint"]}">{esc(item["sub"])}</text>'
-            f'</g>'
-        )
-
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Core tech stack">
-  <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="14" fill="{p["bg0"]}" stroke="{p["border"]}" stroke-width="1"/>
-  {''.join(tiles)}
-</svg>
-"""
+# ---------- 05. approach & stack ledger (replaces cartoon icon grid + cramped table) ----------
 
 
-def render_contact(theme: str) -> str:
-    p = PALETTES[theme]
-    w, h = 1000, 108
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="Contact CJstate">
-  <defs>
-    <linearGradient id="ct-{theme}" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="{p["accent"]}" stop-opacity="0.14"/>
-      <stop offset="50%" stop-color="{p["accent2"]}" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="{p["bg0"]}" stop-opacity="0"/>
-    </linearGradient>
-    <clipPath id="clip-ct-{theme}"><rect width="{w}" height="{h}" rx="14"/></clipPath>
-  </defs>
-  <g clip-path="url(#clip-ct-{theme})">
-    <rect width="{w}" height="{h}" fill="{p["bg0"]}"/>
-    <rect width="{w}" height="{h}" fill="url(#ct-{theme})"/>
-    <circle cx="38" cy="36" r="4" fill="{p["accent"]}">
-      <animate attributeName="opacity" values="1;0.35;1" dur="2.2s" repeatCount="indefinite"/>
-    </circle>
-    <text x="52" y="40" font-family="{MONO}" font-size="10.5" font-weight="700" fill="{p["accent_soft"]}" letter-spacing="1.4">OPEN TO BACKEND &amp; INFRASTRUCTURE ROLES · 2027 GRAD</text>
-    <text x="34" y="69" font-family="{SANS}" font-size="14" font-weight="600" fill="{p["ink"]}">Read the patches, check the CI runs, or reach out directly.</text>
-    <text x="34" y="88" font-family="{MONO}" font-size="11" fill="{p["muted"]}">1507965754@qq.com   ·   github.com/CJstate</text>
+def render_craft(t: dict, mode: str) -> str:
+    narrow = mode == "narrow"
+    steps = [
+        ("01", "Reproduce", "Minimal failing script before theorizing."),
+        ("02", "Lock It Red", "Smallest regression test captures the bug."),
+        ("03", "Fix the Class", "Root-cause patch with zero unrelated churn."),
+        ("04", "Leave It Green", "Exact commands and clean CI for fast review."),
+    ]
+    stack = [
+        ("LANGUAGES", "Go · Python · SQL · Shell"),
+        ("CLOUD & NET", "Kubernetes · Docker · Linux · TCP/UDP/HTTP · Redis"),
+        ("OBSERVABILITY", "Prometheus · OpenTelemetry · Structured Logging · CI/CD"),
+        ("RELIABILITY", "Regression Testing · Fuzzing · Hash-Chained Replay · Eval Gates"),
+    ]
 
-    <g transform="translate(806, 36)">
-      <rect width="160" height="36" rx="10" fill="{p["surface"]}" stroke="{p["accent"]}" stroke-width="1.2"/>
-      <text x="80" y="22.5" text-anchor="middle" font-family="{MONO}" font-size="11.5" font-weight="700" fill="{p["accent_soft"]}">Say hello &#8594;</text>
-    </g>
-  </g>
-  <rect x="0.5" y="0.5" width="{w - 1}" height="{h - 1}" rx="14" fill="none" stroke="{p["border_hi"]}" stroke-width="1"/>
-</svg>
-"""
+    if narrow:
+        w = 420
+        pad = 14
+        inner = w - pad * 2
+        h = 336
+        body = [f"<style>{SHARED_CSS}</style>"]
+        for i, (num, title, desc) in enumerate(steps):
+            y = 18 + i * 44
+            body.append(set_text(pad, y + 6, num, size=9.5, font="mono_bold", fill=t["accent"], spacing=0.6))
+            body.append(set_text(pad + 26, y + 7, title, size=14.5, font="serif_bold", fill=t["ink"]))
+            body.append(set_text(pad + 26, y + 23, desc, size=9.4, font="mono", fill=t["sub"]))
+            body.append(hairline(t, pad, y + 34, inner, 0.35))
+        sy0 = 204
+        body.append(set_text(pad, sy0, "TECHNICAL STACK", size=8.2, font="mono", fill=t["faint"], spacing=1.2))
+        for i, (k, v) in enumerate(stack):
+            y = sy0 + 22 + i * 28
+            body.append(set_text(pad, y, k, size=8.0, font="mono_bold", fill=t["accent"], spacing=0.8))
+            body.append(set_text(pad, y + 13, v, size=9.0, font="mono", fill=t["sub"]))
+        return svg_wrap(t, w, h, "Engineering method and technical stack", "".join(body))
+
+    w = 900
+    h = 208
+    col_w = w / 4
+    body = [f"<style>{SHARED_CSS}</style>"]
+    # Thin horizontal progression rail connecting the 4 steps
+    body.append(hairline(t, 0, 20, w, 0.7))
+    for i, (num, title, desc) in enumerate(steps):
+        x = i * col_w
+        body.append(f'<circle cx="{r1(x + 3)}" cy="20.5" r="3" fill="{t["bg"]}" stroke="{t["accent"]}" stroke-width="1.4"/>')
+        body.append(set_text(x, 42, f"{num} /", size=9.5, font="mono_bold", fill=t["accent"], spacing=0.8))
+        body.append(set_text(x, 62, title, size=16.5, font="serif_bold", fill=t["ink"]))
+        lines = wrap_mono_serif(desc, 9.6, "mono", col_w - 28, max_lines=2)
+        for li, ln in enumerate(lines):
+            body.append(set_text(x, 82 + li * 15, ln, size=9.6, font="mono", fill=t["sub"]))
+
+    # Hairline stack ledger below
+    body.append(hairline(t, 0, 120, w, 0.7))
+    lx = 152
+    for i, (k, v) in enumerate(stack):
+        y = 142 + i * 20
+        body.append(set_text(0, y, k, size=8.8, font="mono_bold", fill=t["muted"], spacing=1.2))
+        body.append(set_text(lx, y, v, size=10.5, font="mono", fill=t["ink"]))
+    return svg_wrap(t, w, h, "Engineering method and technical stack", "".join(body))
 
 
-def render_section_icon(name: str, body: str, theme: str) -> str:
-    p = PALETTES[theme]
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" '
-        f'fill="none" stroke="{p["accent"]}" stroke-width="2" stroke-linecap="round" '
-        f'stroke-linejoin="round" role="img" aria-label="{esc(name)}">{body}</svg>\n'
-    )
+# ---------- 06. colophon footer ----------
+
+
+def render_footer(stats: dict, t: dict, mode: str) -> str:
+    narrow = mode == "narrow"
+    w = 420 if narrow else 900
+    h = 146 if narrow else 156
+    cx = w / 2
+
+    # Minimalist fading horizon oscilloscope pulse (original to CJstate)
+    wave_y = 26
+    pts = []
+    span = w - (40 if narrow else 160)
+    x0 = (w - span) / 2
+    for i in range(141):
+        u = i / 140
+        px = x0 + u * span
+        # Flat line with a calm heartbeat/impulse packet in the center
+        d = (u - 0.5) * 14.0
+        py = wave_y - math.exp(-d * d) * math.sin(d * 3.1) * 14.0
+        pts.append((px, py))
+    wave_d = "M" + " ".join(f"{r1(px)},{r1(py)}" for px, py in pts)
+
+    body = [
+        f"<style>{SHARED_CSS}</style>",
+        f'<defs><linearGradient id="fade-{mode}" x1="0" y1="0" x2="1" y2="0">'
+        f'{stop_color(t, "accent", "0%", 0.0)}{stop_color(t, "accent", "22%", 0.45)}'
+        f'{stop_color(t, "accent", "50%", 0.95)}{stop_color(t, "accent", "78%", 0.45)}'
+        f'{stop_color(t, "accent", "100%", 0.0)}</linearGradient></defs>',
+        f'<path d="{wave_d}" fill="none" stroke="url(#fade-{mode})" stroke-width="1.35" stroke-linecap="round"/>',
+        set_text(cx, 72, "Correctness on the failure path.", size=18.5 if narrow else 21, font="serif_italic", fill=t["ink"], anchor="middle"),
+        set_text(cx, 96, "1507965754@qq.com  ·  github.com/CJstate", size=9.6 if narrow else 10.6, font="mono", fill=t["sub"], anchor="middle"),
+        set_text(cx, 114, "Open to Backend / Cloud-Native / AI Infra roles · Class of 2027", size=8.3 if narrow else 9.0, font="mono", fill=t["faint"], anchor="middle"),
+        # Tiny CJ monogram stamp
+        f'<g transform="translate({r1(cx - 12)}, 126)">'
+        f'<rect width="24" height="17" rx="3" fill="none" stroke="{t["accent"]}" stroke-width="1" opacity="0.75"/>'
+        + set_text(12, 12, "CJ", size=8.5, font="mono_bold", fill=t["accent"], anchor="middle", spacing=0.6)
+        + "</g>",
+    ]
+    return svg_wrap(t, w, h, "Contact CJstate — 1507965754@qq.com", "".join(body))
+
+
+# ---------- emit all files ----------
 
 
 def write_all(out_dir: Path, stats: dict) -> list[str]:
     out_dir.mkdir(parents=True, exist_ok=True)
     written: list[str] = []
 
-    def emit(filename: str, content: str) -> None:
-        (out_dir / filename).write_text(content, encoding="utf-8", newline="\n")
-        written.append(filename)
+    def emit(base: str, fn, modes: tuple[str, ...] = ("light", "dark", "narrow")) -> None:
+        for mode in modes:
+            fname = f"{base}-{mode}.svg"
+            (out_dir / fname).write_text(fn(MODES[mode], mode), encoding="utf-8", newline="\n")
+            written.append(fname)
 
-    wmcp_stars = fmt_stars(stats["flagship"].get("CursorTouch/Windows-MCP", {}).get("stars", 13100))
-    veritas_stars = stats["flagship"].get("CJstate/Veritas-Harness", {}).get("stars", 0)
-    eval_stars = stats["flagship"].get("CJstate/EvalGuard", {}).get("stars", 0)
+    emit("hero", lambda t, m: render_hero(stats, t, m))
+    emit("label-works", lambda t, m: render_label(t, m, "01", "Selected Work", "systems & core maintenance"))
+    emit("label-impact", lambda t, m: render_label(t, m, "02", "Upstream Impact", "verified merged fixes in production infra"))
+    emit("label-year", lambda t, m: render_label(t, m, "03", "The Past Year", "cadence & milestones"))
+    emit("label-craft", lambda t, m: render_label(t, m, "04", "Approach & Stack", "how I debug production systems"))
 
-    shield_icon = '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'
-    activity_icon = '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'
-    window_icon = '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'
+    wmcp_stars = fmt_stars(stats["flagship"].get("CursorTouch/Windows-MCP", {}).get("stars", 13200))
+    emit(
+        "work-windows-mcp",
+        lambda t, m: render_work_row(
+            t,
+            m,
+            numeral="i.",
+            owner="CursorTouch",
+            name="Windows-MCP",
+            metric=wmcp_stars,
+            show_star=True,
+            desc="Core maintainer (maintain access) on the MCP server for Windows computer use — review, triage, and merged fixes across snapshot, process & filesystem paths.",
+            role_top="maintainer",
+            role_bottom="Python · MCP",
+            delay=0.05,
+        ),
+    )
+    emit(
+        "work-veritas",
+        lambda t, m: render_work_row(
+            t,
+            m,
+            numeral="ii.",
+            owner="CJstate",
+            name="Veritas-Harness",
+            metric="141 tests",
+            show_star=False,
+            desc="Zero-dependency agent harness with SHA-256 hash-chained JSONL logs and byte-level offline tool replay. Matrix CI on Linux, macOS, Windows (Python 3.10–3.13).",
+            role_top="author · MIT",
+            role_bottom="Python · Stdlib",
+            delay=0.12,
+        ),
+    )
+    emit(
+        "work-evalguard",
+        lambda t, m: render_work_row(
+            t,
+            m,
+            numeral="iii.",
+            owner="CJstate",
+            name="EvalGuard",
+            metric="107 tests",
+            show_star=False,
+            desc="Statistical CI/CD gate over lm-evaluation-harness using stderr noise bands, shipped as a GitHub Action with HTML reports.",
+            role_top="author · MIT",
+            role_bottom="Python · CI Gate",
+            delay=0.19,
+        ),
+    )
 
-    for theme in ("dark", "light"):
-        emit(f"hero-{theme}.svg", render_hero(stats, theme))
-        emit(f"impact-{theme}.svg", render_impact(stats, theme))
-        emit(f"stack-{theme}.svg", render_stack(theme))
-        emit(f"contact-{theme}.svg", render_contact(theme))
+    # Inline clickable repo chips (light + dark only, sized naturally for horizontal flex flow).
+    emit("chip-also", lambda t, m: render_chip(t, "also", plain=True), ("light", "dark"))
+    for full, short, cnt in stats["chips"]:
+        slug = short.lower().replace("/", "-").replace(" ", "-")
+        emit(f"chip-{slug}", lambda t, m, s=short, c=cnt: render_chip(t, s, str(c)), ("light", "dark"))
+    emit("chip-merged", lambda t, m: render_chip(t, "all merged PRs ↗"), ("light", "dark"))
 
-        emit(
-            f"card-windows-mcp-{theme}.svg",
-            render_project_card(
-                theme=theme,
-                owner="CursorTouch",
-                title="Windows-MCP",
-                role="MAINTAINER",
-                desc1="MCP server for computer use on Windows.",
-                desc2="Core maintainer with write/maintain access.",
-                accent_key="accent2",
-                tags=["Python", "MCP"],
-                meta_right=f"{wmcp_stars} stars",
-                icon_path=window_icon,
-            ),
-        )
-        def star_meta(stars: int, tests: int) -> str:
-            if stars <= 0:
-                return f"{tests} tests"
-            word = "star" if stars == 1 else "stars"
-            return f"{stars} {word} · {tests}t"
-
-        emit(
-            f"card-veritas-{theme}.svg",
-            render_project_card(
-                theme=theme,
-                owner="CJstate",
-                title="Veritas-Harness",
-                role="ORIGINAL",
-                desc1="Zero-dependency agent harness with SHA-256",
-                desc2="hash-chained logs and offline tool replay.",
-                accent_key="accent",
-                tags=["Python", "Stdlib"],
-                meta_right=star_meta(veritas_stars, 141),
-                icon_path=shield_icon,
-            ),
-        )
-        emit(
-            f"card-evalguard-{theme}.svg",
-            render_project_card(
-                theme=theme,
-                owner="CJstate",
-                title="EvalGuard",
-                role="ORIGINAL",
-                desc1="Statistical CI/CD gate for LLM evaluations.",
-                desc2="Separates real regressions from eval noise.",
-                accent_key="accent3",
-                tags=["Python", "CI Gate"],
-                meta_right=star_meta(eval_stars, 107),
-                icon_path=activity_icon,
-            ),
-        )
-
-        for icon_name, icon_body in SECTION_ICONS.items():
-            emit(f"icon-{icon_name}-{theme}.svg", render_section_icon(icon_name, icon_body, theme))
-
+    emit("impact", lambda t, m: render_impact(stats, t, m))
+    emit("year", lambda t, m: render_year(stats, t, m))
+    emit("craft", lambda t, m: render_craft(t, m))
+    emit("footer", lambda t, m: render_footer(stats, t, m))
     return written
 
 
