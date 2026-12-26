@@ -55,6 +55,7 @@
 | `openai/codex-security` | 15k | [`#3146`](https://github.com/openai/codex-security/pull/3146) | Preserve linked follow-ups on tied parent evidence |
 | `huggingface/speech-to-speech` | 14k | [`#962`](https://github.com/huggingface/speech-to-speech/pull/962) | Clean up ZeroGPU lease IPC artifacts (6 PRs) |
 | `CursorTouch/Windows-MCP` | 13k | [`#758`](https://github.com/CursorTouch/Windows-MCP/pull/758) | Stop fuzzy-matching missing process names (4 PRs) |
+| `vitali87/code-graph-rag` | 5.5k | [`#4301`](https://github.com/vitali87/code-graph-rag/pull/4301) | Resolve star-imported receivers in Python graph indexing |
 | `NVIDIA/SkillEvaluator` | 5.2k | [`#1168`](https://github.com/NVIDIA/SkillEvaluator/pull/1168) | Exclude RFC doc ranges & netmasks from PII IP scan |
 | `dagucloud/dagu` | 4.9k | [`#3579`](https://github.com/dagucloud/dagu/pull/3579) | Retry smaller batch after budget overrun (31 PRs) |
 | `aws-powertools/lambda-py` | 3.3k | [`#8779`](https://github.com/aws-powertools/powertools-lambda-python/pull/8779) | Derive Redis orphan lock timeout from expiry |

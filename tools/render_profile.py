@@ -61,6 +61,7 @@ CURATED_PRS: list[tuple[str, int]] = [
     ("NVIDIA/SkillEvaluator", 1168),
     ("openai/codex-security", 3146),
     ("trycua/cua", 9922),
+    ("vitali87/code-graph-rag", 4301),
     ("sveltejs/svelte", 19551),
     ("CursorTouch/Windows-MCP", 758),
 ]
