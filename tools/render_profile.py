@@ -68,6 +68,7 @@ CURATED_PRS: list[tuple[str, int]] = [
 
 FLAGSHIP_REPOS: list[tuple[str, str]] = [
     ("CursorTouch", "Windows-MCP"),
+    ("CJstate", "ai-interview-coach"),
     ("CJstate", "Veritas-Harness"),
     ("CJstate", "EvalGuard"),
 ]
@@ -1229,11 +1230,27 @@ def write_all(out_dir: Path, stats: dict) -> list[str]:
         ),
     )
     emit(
-        "work-veritas",
+        "work-interview-coach",
         lambda t, m: render_work_row(
             t,
             m,
             numeral="ii.",
+            owner="CJstate",
+            name="ai-interview-coach",
+            metric="20 tests",
+            show_star=False,
+            desc="Local-first AI mock interview coach: resume-tailored questions, Whisper ASR, MediaPipe telemetry, Edge TTS & STAR scoring.",
+            role_top="author · MIT",
+            role_bottom="FastAPI · React",
+            delay=0.10,
+        ),
+    )
+    emit(
+        "work-veritas",
+        lambda t, m: render_work_row(
+            t,
+            m,
+            numeral="iii.",
             owner="CJstate",
             name="Veritas-Harness",
             metric="141 tests",
@@ -1241,7 +1258,7 @@ def write_all(out_dir: Path, stats: dict) -> list[str]:
             desc="Zero-dependency agent harness with SHA-256 hash-chained JSONL logs and byte-level offline tool replay. Matrix CI on Linux, macOS, Windows (Python 3.10–3.13).",
             role_top="author · MIT",
             role_bottom="Python · Stdlib",
-            delay=0.12,
+            delay=0.16,
         ),
     )
     emit(
@@ -1249,7 +1266,7 @@ def write_all(out_dir: Path, stats: dict) -> list[str]:
         lambda t, m: render_work_row(
             t,
             m,
-            numeral="iii.",
+            numeral="iv.",
             owner="CJstate",
             name="EvalGuard",
             metric="107 tests",
@@ -1257,7 +1274,7 @@ def write_all(out_dir: Path, stats: dict) -> list[str]:
             desc="Statistical CI/CD gate over lm-evaluation-harness using stderr noise bands, shipped as a GitHub Action with HTML reports.",
             role_top="author · MIT",
             role_bottom="Python · CI Gate",
-            delay=0.19,
+            delay=0.22,
         ),
     )
 

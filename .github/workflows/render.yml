@@ -47,7 +47,7 @@ jobs:
           import pathlib, xml.etree.ElementTree as ET
           bases = [
               "hero", "label-works", "label-impact", "label-year", "label-craft",
-              "work-windows-mcp", "work-veritas", "work-evalguard",
+              "work-windows-mcp", "work-interview-coach", "work-veritas", "work-evalguard",
               "impact", "year", "craft", "footer",
           ]
           required = [f"docs/{b}-{m}.svg" for b in bases for m in ("light", "dark", "narrow")]
