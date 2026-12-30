@@ -39,6 +39,7 @@ CURATED_PRS: list[tuple[str, int]] = [
     ("prometheus/prometheus", 20352),
     ("prometheus/client_golang", 2221),
     ("caddyserver/caddy", 8517),
+    ("caddyserver/caddy", 8521),
     ("valyala/fasthttp", 2541),
     ("valyala/fasthttp", 2638),
     ("juanfont/headscale", 3650),
@@ -64,6 +65,7 @@ CURATED_PRS: list[tuple[str, int]] = [
     ("vitali87/code-graph-rag", 4301),
     ("sveltejs/svelte", 19551),
     ("CursorTouch/Windows-MCP", 758),
+    ("prest/prest", 1199),
 ]
 
 FLAGSHIP_REPOS: list[tuple[str, str]] = [

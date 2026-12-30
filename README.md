@@ -32,7 +32,7 @@
 
 | Repository | Stars | Merged PR | Failure Mode Fixed |
 |:--|:--|--:|:--|
-| `caddyserver/caddy` | 80k | [`#8517`](https://github.com/caddyserver/caddy/pull/8517) | Avoid panic importing block-placeholder snippet |
+| `caddyserver/caddy` | 80k | [`#8517`](https://github.com/caddyserver/caddy/pull/8517) · [`#8521`](https://github.com/caddyserver/caddy/pull/8521) | Avoid panic importing block-placeholder snippet; detect minimal JSON bodies in static response |
 | `prometheus/prometheus` | 68k | [`#20351`](https://github.com/prometheus/prometheus/pull/20351) · [`#20352`](https://github.com/prometheus/prometheus/pull/20352) | Propagate OTLP Commit errors; map gauge histogram metadata |
 | `juanfont/headscale` | 47k | [`#3650`](https://github.com/juanfont/headscale/pull/3650) | Reject pre-0.23 databases missing a migrations table |
 | `labstack/echo` | 33k | [`#3259`](https://github.com/labstack/echo/pull/3259) | Report short writes when HTTP response writes truncate |
@@ -44,6 +44,7 @@
 | `nats-io/nats.go` | 6.8k | [`#2261`](https://github.com/nats-io/nats.go/pull/2261) | Reject integer overflow in protocol parser |
 | `prometheus/client_golang` | 6.1k | [`#2221`](https://github.com/prometheus/client_golang/pull/2221) | Guard `promlint` panic on unnamed metric families |
 | `klauspost/compress` | 5.8k | [`#1372`](https://github.com/klauspost/compress/pull/1372) · [`#1316`](https://github.com/klauspost/compress/pull/1316) | Report short writes in zstd/gzip (6 PRs + 7 in `pgzip`) |
+| `prest/prest` | 4.6k | [`#1199`](https://github.com/prest/prest/pull/1199) | Ping every registry alias with its own adapter on `/_ready` |
 
 <details>
 <summary><strong>More verified merged fixes — Kubernetes, Orchestration & AI Infra</strong></summary>
